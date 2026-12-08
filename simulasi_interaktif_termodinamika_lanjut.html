@@ -1,0 +1,2734 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulasi Interaktif Termodinamika Lanjut</title>
+  <!-- Font Modern Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Konfigurasi MathJax 3 untuk Persamaan Fisika -->
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']]
+      },
+      svg: { fontCache: 'global' },
+      startup: { typeset: true }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+  <style>
+    :root {
+      --bg-outer: #EFE7D3;
+      --bg-surface: #FFFDF7;
+      --bg-canvas: #FFFDF8;
+      --bg-ivory: #F7F1E1;
+      --border-warm: #DCD0B5;
+      --ink-main: #1C2127;
+      --ink-muted: #525B66;
+      --hot: #D94E34;
+      --hot-soft: #FDECE9;
+      --cold: #2563EB;
+      --cold-soft: #EFF6FF;
+      --work: #0D9488;
+      --work-soft: #F0FDFA;
+      --amber: #D97706;
+      --amber-soft: #FEF3C7;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-outer);
+      color: var(--ink-main);
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 6px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* =======================================================================
+       BLOK 1 — ATAS (HEADER + TAB MODUL + SUBMENU)
+       ======================================================================= */
+    .top-block {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-warm);
+      border-radius: 10px;
+      padding: 6px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .top-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .app-title {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--ink-main);
+    }
+
+    .app-subtitle {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    .legend-pills {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .legend-chip {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .module-tabs-row {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .mod-tab {
+      border: 1px solid var(--border-warm);
+      background: var(--bg-ivory);
+      color: var(--ink-main);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 6px;
+      border-radius: 7px;
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: all 0.14s ease;
+    }
+
+    .mod-tab:hover {
+      background: #EFE6D0;
+    }
+
+    .mod-tab.active {
+      background: var(--ink-main);
+      color: var(--bg-surface);
+      border-color: var(--ink-main);
+    }
+
+    .submenu-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-top: 2px;
+      border-top: 1px dashed var(--border-warm);
+    }
+
+    .submenu-pills {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .sub-pill {
+      border: 1px solid var(--border-warm);
+      background: #FAF5E8;
+      color: var(--ink-main);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3.5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .sub-pill:hover {
+      background: #EFE6D0;
+    }
+
+    .sub-pill.active {
+      background: var(--amber-soft);
+      color: #92400E;
+      border-color: var(--amber);
+    }
+
+    /* =======================================================================
+       WORKSPACE 3 KOLOM RAPAT (BLOK 2 KIRI | BLOK 3 TENGAH | BLOK 4 KANAN)
+       ======================================================================= */
+    .workspace-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 265px minmax(0, 1fr) 335px;
+      gap: 6px;
+    }
+
+    .side-panel {
+      height: 100%;
+      overflow-y: auto;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-warm);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .side-panel::-webkit-scrollbar {
+      width: 5px;
+    }
+    .side-panel::-webkit-scrollbar-thumb {
+      background: #D4C6A8;
+      border-radius: 999px;
+    }
+
+    .center-stage {
+      width: 100%;
+      height: 100%;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-warm);
+      border-radius: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    canvas#sim-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* =======================================================================
+       KOMPONEN PANEL KIRI (KONTROL & METRIK REAL-TIME)
+       ======================================================================= */
+    .section-label {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .transport-bar {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr 0.9fr;
+      gap: 5px;
+    }
+
+    .btn-ctrl {
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 6px;
+      border-radius: 7px;
+      border: 1px solid var(--border-warm);
+      background: var(--bg-ivory);
+      color: var(--ink-main);
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .btn-ctrl:hover {
+      background: #EBE0C7;
+    }
+
+    .btn-ctrl.primary {
+      background: var(--ink-main);
+      color: var(--bg-surface);
+      border-color: var(--ink-main);
+    }
+
+    .btn-ctrl.hot {
+      background: var(--hot);
+      color: #FFFDF7;
+      border-color: var(--hot);
+    }
+
+    .btn-ctrl.cold {
+      background: var(--cold);
+      color: #FFFDF7;
+      border-color: var(--cold);
+    }
+
+    .btn-ctrl.work {
+      background: var(--work);
+      color: #FFFDF7;
+      border-color: var(--work);
+    }
+
+    .btn-ctrl.amber {
+      background: var(--amber);
+      color: #FFFDF7;
+      border-color: var(--amber);
+    }
+
+    .control-box {
+      background: var(--bg-ivory);
+      border: 1px solid var(--border-warm);
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .val-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1.5px 6px;
+      border-radius: 5px;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #DFD4BC;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--ink-main);
+      border: 2px solid #FFFDF7;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+      cursor: pointer;
+    }
+
+    input[type="range"].r-hot::-webkit-slider-thumb { background: var(--hot); }
+    input[type="range"].r-cold::-webkit-slider-thumb { background: var(--cold); }
+    input[type="range"].r-work::-webkit-slider-thumb { background: var(--work); }
+    input[type="range"].r-amber::-webkit-slider-thumb { background: var(--amber); }
+
+    .range-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9.5px;
+      color: var(--ink-muted);
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .metric-card {
+      background: var(--bg-ivory);
+      border: 1px solid var(--border-warm);
+      border-radius: 7px;
+      padding: 6px 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .metric-title {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    .metric-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-main);
+    }
+
+    /* =======================================================================
+       KOMPONEN PANEL KANAN (PENJELASAN KONSEP & PENCEGAHAN MISKONSEPSI)
+       ======================================================================= */
+    .info-card {
+      background: var(--bg-ivory);
+      border: 1px solid var(--border-warm);
+      border-radius: 8px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .info-card h3 {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink-main);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .info-card p, .info-card li {
+      font-size: 11.5px;
+      line-height: 1.52;
+      color: #272D35;
+    }
+
+    .info-card ul {
+      padding-left: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .formula-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-warm);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 11.5px;
+      text-align: center;
+      overflow-x: auto;
+    }
+
+    .misconception-card {
+      background: var(--amber-soft);
+      border: 1px solid var(--amber);
+      border-left: 4px solid var(--amber);
+      border-radius: 8px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .misconception-card h3 {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #92400E;
+    }
+
+    .misconception-card p, .misconception-card li {
+      font-size: 11.2px;
+      line-height: 1.5;
+      color: #3B280C;
+    }
+
+    .misconception-card ul {
+      padding-left: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    /* =======================================================================
+       RESPONSIVE FALLBACK UNTUK LAYAR SEMPIT (< 960px)
+       ======================================================================= */
+    @media (max-width: 959px) {
+      body {
+        height: auto;
+        min-height: 100dvh;
+        overflow-y: auto;
+      }
+      .module-tabs-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .workspace-grid {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 420px auto;
+      }
+      .side-panel {
+        height: auto;
+        overflow-y: visible;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =======================================================================
+       BLOK 1 — ATAS: JUDUL + 6 TAB MODUL UTAMA + SUBMENU KONTEKSTUAL
+       ======================================================================= -->
+  <header class="top-block">
+    <div class="top-header-row">
+      <div class="title-group">
+        <h1 class="app-title">Simulasi Interaktif Termodinamika Lanjut</h1>
+        <span class="app-subtitle">Hukum II Termodinamika &bull; Siklus Mesin Kalor &amp; Entropi</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+        <div class="legend-pills">
+          <span class="legend-chip" style="background:var(--hot-soft); color:var(--hot); border:1px solid rgba(217,78,52,0.3);">
+            <span class="dot" style="background:var(--hot);"></span>Panas ($T_h, |Q_h|$)
+          </span>
+          <span class="legend-chip" style="background:var(--cold-soft); color:var(--cold); border:1px solid rgba(37,99,235,0.3);">
+            <span class="dot" style="background:var(--cold);"></span>Dingin ($T_c, |Q_c|$)
+          </span>
+          <span class="legend-chip" style="background:var(--work-soft); color:var(--work); border:1px solid rgba(13,148,136,0.3);">
+            <span class="dot" style="background:var(--work);"></span>Kerja ($W$)
+          </span>
+          <span class="legend-chip" style="background:var(--amber-soft); color:#92400E; border:1px solid rgba(217,119,6,0.35);">
+            <span class="dot" style="background:var(--amber);"></span>Adiabatik / Rasio
+          </span>
+        </div>
+        <button class="btn-ctrl" onclick="resetCurrentModule()" title="Kembalikan parameter modul ke bawaan">&#8634; Reset</button>
+      </div>
+    </div>
+
+    <!-- Baris 2: Tab 6 Modul Utama -->
+    <nav class="module-tabs-row" aria-label="Modul Termodinamika">
+      <button class="mod-tab active" id="tab-1" onclick="selectModule(1)">1. Mesin Kalor &amp; Hukum II</button>
+      <button class="mod-tab" id="tab-2" onclick="selectModule(2)">2. Pompa Kalor &amp; Pendingin</button>
+      <button class="mod-tab" id="tab-3" onclick="selectModule(3)">3. Reversibel &amp; Ireversibel</button>
+      <button class="mod-tab" id="tab-4" onclick="selectModule(4)">4. Siklus Carnot</button>
+      <button class="mod-tab" id="tab-5" onclick="selectModule(5)">5. Siklus Otto (4-Tak)</button>
+      <button class="mod-tab" id="tab-6" onclick="selectModule(6)">6. Entropi &amp; Peluang Mikro</button>
+    </nav>
+
+    <!-- Baris 3: Submenu Kontekstual -->
+    <div class="submenu-row">
+      <div class="submenu-pills" id="submenu-container"></div>
+      <span id="stage-indicator-text" style="font-size:11px; font-weight:700; color:var(--ink-muted); font-family:'JetBrains Mono', monospace;"></span>
+    </div>
+  </header>
+
+  <!-- =======================================================================
+       WORKSPACE TENGAH: KIRI (KONTROL) | TENGAH (KANVAS) | KANAN (KONSEP)
+       ======================================================================= -->
+  <div class="workspace-grid">
+
+    <!-- BLOK 2 — PANEL KIRI: KONTROL ANIMASI & METRIK REAL-TIME -->
+    <aside class="side-panel" aria-label="Panel Kontrol Simulasi">
+      <div class="section-label">
+        <span>Kontrol Simulasi</span>
+        <span id="speed-badge" style="font-family:'JetBrains Mono', monospace; color:var(--ink-main);">1.0&times;</span>
+      </div>
+
+      <div class="transport-bar">
+        <button class="btn-ctrl primary" id="btn-play-pause" onclick="togglePlayPause()">&#10074;&#10074; Jeda</button>
+        <button class="btn-ctrl" onclick="stepSimulation()">&#9654;| Langkah</button>
+        <button class="btn-ctrl" onclick="resetCurrentModule()">&#8634; Ulang</button>
+      </div>
+
+      <div class="control-box" style="padding:6px 8px;">
+        <div class="control-header">
+          <span style="font-size:11px;">Kecepatan Animasi</span>
+          <span class="val-badge" style="background:#EFE6D0;" id="speed-val-text">1.0&times;</span>
+        </div>
+        <input type="range" id="global-speed" min="0.25" max="2.5" step="0.25" value="1" oninput="updateGlobalSpeed(this.value)" />
+      </div>
+
+      <!-- Kontrol Parameter Spesifik Modul (Diisi Dinamis) -->
+      <div id="dynamic-controls" style="display:flex; flex-direction:column; gap:7px;"></div>
+
+      <!-- Indikator & Data Real-Time -->
+      <div class="section-label" style="margin-top:2px;">
+        <span>Indikator &amp; Data Real-Time</span>
+      </div>
+      <div class="metrics-grid" id="dynamic-metrics"></div>
+    </aside>
+
+    <!-- BLOK 3 — BLOCK TENGAH: KANVAS VISUALISASI 2D TERSINKRONISASI -->
+    <main class="center-stage" id="center-stage">
+      <canvas id="sim-canvas"></canvas>
+    </main>
+
+    <!-- BLOK 4 — BLOCK KANAN: PENJELASAN KONSEP & PENCEGAHAN MISKONSEPSI (SCROLL) -->
+    <aside class="side-panel" id="right-info-panel" aria-label="Penjelasan Konsep Fisika">
+      <!-- Diisi dinamis & dirender MathJax -->
+    </aside>
+
+  </div>
+
+  <!-- =======================================================================
+       LOGIKA SIMULASI TERMODINAMIKA LANJUT (6 MODUL & 16 SUBMENU)
+       ======================================================================= -->
+  <script>
+    // =========================================================================
+    // 1. KONFIGURASI MODUL, SUBMENU, KONSEP & PENCEGAHAN MISKONSEPSI
+    // =========================================================================
+    const MODULE_DEFS = {
+      1: {
+        name: 'Mesin Kalor & Hukum II',
+        submenus: [
+          'Mesin Kalor Nyata (Siklik)',
+          'Mesin Mustahil (Kelvin\u2013Planck)',
+          'Isotermal 1x vs Proses Siklik'
+        ],
+        conceptHTML: `
+          <div class="info-card">
+            <h3>&#9881; Konsep &amp; Persamaan Fisika</h3>
+            <p><strong>Mesin kalor</strong> bekerja dalam suatu <strong>siklus</strong> ($\\Delta E_{\\text{int}} = 0$): zat kerja menyerap energi kalor $|Q_h|$ dari reservoir suhu tinggi $T_h$, melakukan kerja mekanik neto $W_{\\text{eng}}$, dan membuang kalor sisa $|Q_c|$ ke reservoir suhu rendah $T_c$.</p>
+            <div class="formula-box">
+              $$W_{\\text{eng}} = |Q_h| - |Q_c|$$
+              $$e \\equiv \\frac{W_{\\text{eng}}}{|Q_h|} = \\frac{|Q_h| - |Q_c|}{|Q_h|} = 1 - \\frac{|Q_c|}{|Q_h|}$$
+            </div>
+            <p><strong>Pernyataan Kelvin&ndash;Planck (Hukum II):</strong> Mustahil membuat mesin kalor yang bekerja dalam suatu siklus dengan hanya menyerap kalor dari satu reservoir dan mengubah seluruhnya menjadi kerja mekanik ($e &lt; 100\\%$).</p>
+          </div>
+        `,
+        misconceptionHTML: `
+          <div class="misconception-card">
+            <h3>&#9888; Pencegahan Miskonsepsi: Hukum I vs. Hukum II</h3>
+            <ul>
+              <li><strong>Ekspansi isotermal satu arah ($1\\times$):</strong> Pada gas ideal yang memuai secara isotermal satu kali, $\\Delta E_{\\text{int}} = 0$ sehingga Hukum I membolehkan $W_{\\text{eng}} = Q$ (seluruh kalor menjadi kerja) karena gas berakhir pada volume lebih besar dan <em>tidak kembali</em> ke keadaan semula.</li>
+              <li><strong>Proses siklik:</strong> Untuk mengembalikan piston ke keadaan awal dalam suatu siklus, sebagian energi $|Q_c|$ wajib dibuang ke reservoir dingin agar kerja kompresi balik lebih kecil daripada kerja ekspansi.</li>
+            </ul>
+          </div>
+        `
+      },
+      2: {
+        name: 'Pompa Kalor & Pendingin',
+        submenus: [
+          'Mode Pendingin (Kulkas / AC)',
+          'Mode Pemanas Ruangan',
+          'Pompa Mustahil (Clausius)'
+        ],
+        conceptHTML: `
+          <div class="info-card">
+            <h3>&#10052; Konsep &amp; Persamaan Fisika</h3>
+            <p><strong>Pompa kalor dan mesin pendingin</strong> memindahkan energi kalor $|Q_c|$ dari reservoir dingin ($T_c$) menuju reservoir panas ($T_h$) dengan bantuan kerja eksternal $W$ yang diberikan pada kompresor.</p>
+            <div class="formula-box">
+              $$|Q_h| = |Q_c| + W$$
+              $$\\text{COP (pendingin)} = \\frac{|Q_c|}{W} \\qquad \\text{COP (pemanas)} = \\frac{|Q_h|}{W}$$
+            </div>
+            <p><strong>Pernyataan Clausius (Hukum II):</strong> Mustahil membangun mesin siklik yang satu-satunya efeknya memindahkan kalor secara kontinu dari benda bersuhu rendah ke benda bersuhu lebih tinggi tanpa masukan kerja dari luar.</p>
+          </div>
+        `,
+        misconceptionHTML: `
+          <div class="misconception-card">
+            <h3>&#9888; Pencegahan Miskonsepsi: Arah Kerja &amp; Nilai COP &gt; 1</h3>
+            <ul>
+              <li><strong>Arah kerja $W$:</strong> Berbeda dari mesin kalor yang <em>menghasilkan</em> kerja, kulkas/AC memerlukan kerja listrik <strong>masuk ke dalam sistem</strong> untuk menggerakkan kompresor.</li>
+              <li><strong>Mengapa $\\text{COP} &gt; 1$ tidak melanggar kekekalan energi?</strong> Karena COP bukan efisiensi konversi kerja menjadi kalor, melainkan rasio energi kalor yang dipindahkan terhadap kerja mekanik yang dibutuhkan untuk memompanya (umumnya $\\text{COP} \\approx 4\\text{–}6$).</li>
+            </ul>
+          </div>
+        `
+      },
+      3: {
+        name: 'Reversibel & Ireversibel',
+        submenus: [
+          'Ekspansi Bebas Adiabatik',
+          'Kompresi Isotermal Butir Pasir'
+        ],
+        conceptHTML: `
+          <div class="info-card">
+            <h3>&#8644; Konsep &amp; Persamaan Fisika</h3>
+            <p>Proses <strong>reversibel</strong> dapat dikembalikan ke keadaan awal melalui lintasan $P\\text{–}V$ yang sama dan setiap titik di sepanjang lintasannya merupakan <strong>keadaan setimbang</strong>. Proses yang tidak memenuhi syarat ini bersifat <strong>ireversibel</strong>.</p>
+            <div class="formula-box">
+              $$\\text{Ekspansi Bebas: } Q = 0,\\; W = 0 \\Rightarrow \\Delta E_{\\text{int}} = 0 \\;(T_f = T_i)$$
+              $$\\text{Isotermal Kuasi-Statik: } PV = nRT = \\text{konstan}$$
+            </div>
+          </div>
+        `,
+        misconceptionHTML: `
+          <div class="misconception-card">
+            <h3>&#9888; Pencegahan Miskonsepsi: Kurva pada Diagram $P\\text{–}V$</h3>
+            <ul>
+              <li><strong>Tanpa kurva penghubung pada ekspansi bebas:</strong> Saat membran pecah, tekanan gas bergejolak tidak seragam di dalam wadah sehingga gas tidak memiliki nilai $P$ tunggal yang terdefinisi selama transisi. Diagram $P\\text{–}V$ hanya menampilkan titik awal $i$ dan akhir $f$.</li>
+              <li><strong>Idealisasi reversibel:</strong> Semua proses nyata di alam bersifat ireversibel; kompresi kuasi-statik butir pasir mendekati proses reversibel karena setiap butir sangat kecil sehingga sistem selalu sangat dekat dengan kesetimbangan.</li>
+            </ul>
+          </div>
+        `
+      },
+      4: {
+        name: 'Siklus Carnot',
+        submenus: [
+          'Siklus Lengkap (A\u2192B\u2192C\u2192D\u2192A)',
+          'Kontrol Per Tahap (4 Proses)',
+          'Sensitivitas Suhu Th vs Tc'
+        ],
+        conceptHTML: `
+          <div class="info-card">
+            <h3>&#9851; Konsep &amp; Persamaan Fisika</h3>
+            <p><strong>Teorema Carnot:</strong> Tidak ada mesin kalor yang beroperasi di antara dua reservoir suhu $T_h$ dan $T_c$ yang dapat lebih efisien daripada mesin Carnot reversibel yang bekerja di antara kedua reservoir tersebut.</p>
+            <div class="formula-box">
+              $$\\frac{|Q_c|}{|Q_h|} = \\frac{T_c}{T_h} \\qquad \\Longrightarrow \\qquad e_C = 1 - \\frac{T_c}{T_h}$$
+            </div>
+            <ul>
+              <li><strong>$A \\to B$:</strong> Ekspansi isotermal reversibel pada $T_h$ (menyerap $|Q_h|$).</li>
+              <li><strong>$B \\to C$:</strong> Ekspansi adiabatik reversibel ($Q = 0$, suhu turun $T_h \\to T_c$).</li>
+              <li><strong>$C \\to D$:</strong> Kompresi isotermal reversibel pada $T_c$ (melepas $|Q_c|$).</li>
+              <li><strong>$D \\to A$:</strong> Kompresi adiabatik reversibel ($Q = 0$, suhu naik $T_c \\to T_h$).</li>
+            </ul>
+          </div>
+        `,
+        misconceptionHTML: `
+          <div class="misconception-card">
+            <h3>&#9888; Pencegahan Miskonsepsi: Efisiensi Maksimum vs. Daya Nol</h3>
+            <ul>
+              <li><strong>Daya keluaran mesin Carnot bernilai nol:</strong> Agar perpindahan kalor dan gerak piston berlangsung tanpa gradien suhu maupun gesekan, satu siklus Carnot memerlukan waktu tak hingga ($P = W/\\Delta t \\to 0$).</li>
+              <li><strong>Mengubah $T_c$ vs. $T_h$:</strong> Secara matematis menurunkan $T_c$ sebesar $\\Delta T$ meningkatkan $e_C$ lebih besar daripada menaikkan $T_h$ sebesar $\\Delta T$ yang sama, meskipun menaikkan $T_h$ lebih praktis dilakukan di lapangan.</li>
+            </ul>
+          </div>
+        `
+      },
+      5: {
+        name: 'Siklus Otto (4-Tak)',
+        submenus: [
+          'Siklus Otto 4-Tak Lengkap',
+          'Eksplorasi 6 Tahapan',
+          'Perbandingan Bensin vs Diesel'
+        ],
+        conceptHTML: `
+          <div class="info-card">
+            <h3>&#9889; Konsep &amp; Persamaan Fisika</h3>
+            <p>Mesin bensin 4-tak melakukan 4 langkah piston (Hisap, Kompresi, Usaha, Buang) dan dimodelkan sebagai <strong>Siklus Otto</strong> dengan rasio kompresi $r = V_1 / V_2$ serta indeks adiabatik $\\gamma = C_P / C_V$.</p>
+            <div class="formula-box">
+              $$e = 1 - \\frac{1}{(V_1 / V_2)^{\\gamma - 1}} = 1 - \\frac{1}{r^{\\gamma - 1}}$$
+            </div>
+            <ul>
+              <li><strong>$O \\to A$:</strong> Langkah hisap isobarik ($V_2 \\to V_1$).</li>
+              <li><strong>$A \\to B$:</strong> Kompresi adiabatik ($V_1 \\to V_2$, suhu naik).</li>
+              <li><strong>$B \\to C$:</strong> Percikan busi/pembakaran isokhorik ($|Q_h|$ masuk).</li>
+              <li><strong>$C \\to D$:</strong> Langkah usaha adiabatik ($V_2 \\to V_1$).</li>
+              <li><strong>$D \\to A$ &amp; $A \\to O$:</strong> Pelepasan kalor isokhorik ($|Q_c|$) &amp; buang.</li>
+            </ul>
+          </div>
+        `,
+        misconceptionHTML: `
+          <div class="misconception-card">
+            <h3>&#9888; Pencegahan Miskonsepsi: Efisiensi Ideal vs. Mesin Nyata</h3>
+            <ul>
+              <li><strong>Angka ideal vs. kenyataan:</strong> Pada $r = 8$ dan $\\gamma = 1{,}40$, siklus Otto ideal menghasilkan $e \\approx 56{,}5\\%$. Pada mobil nyata, efisiensi hanya $15\\%\\text{–}20\\%$ akibat gesekan, konduksi panas ke dinding silinder, dan pembakaran tak sempurna.</li>
+              <li><strong>Mesin Diesel:</strong> Tidak memakai busi; udara murni dikompresi dengan rasio sangat tinggi ($r \\approx 15\\text{–}22$) hingga suhu melampaui titik nyala solar sehingga efisiensi termalnya lebih tinggi daripada mesin bensin.</li>
+            </ul>
+          </div>
+        `
+      },
+      6: {
+        name: 'Entropi & Peluang Mikro',
+        submenus: [
+          'Distribusi Molekul Gas (Kiri\u2013Kanan)',
+          'Keadaan Mikro & Makro (2 Dadu)'
+        ],
+        conceptHTML: `
+          <div class="info-card">
+            <h3>&#127922; Konsep &amp; Persamaan Fisika</h3>
+            <p><strong>Keadaan mikro</strong> adalah konfigurasi rinci tiap partikel penyusun sistem, sedangkan <strong>keadaan makro</strong> adalah kondisi keseluruhan sistem secara makroskopik. Jumlah keadaan mikro yang menyusun suatu keadaan makro disebut <strong>multiplisitas ($\\Omega$)</strong>.</p>
+            <div class="formula-box">
+              $$\\Omega = \\frac{N!}{n_L!\\, n_R!} \\qquad \\qquad S = k_B \\ln \\Omega$$
+            </div>
+            <p>Sistem terisolasi berevolusi secara spontan menuju keadaan makro dengan multiplisitas $\\Omega$ tertinggi (ketidakpastian, pilihan konfigurasi, dan peluang terbesar) sehingga $\\Delta S \\ge 0$.</p>
+          </div>
+        `,
+        misconceptionHTML: `
+          <div class="misconception-card">
+            <h3>&#9888; Pencegahan Miskonsepsi: Batasan Konsep Entropi</h3>
+            <ul>
+              <li><strong>Entropi bukanlah energi:</strong> Meski namanya terdengar mirip, entropi ($\\text{J/K}$) dan energi ($\\text{J}$) adalah besaran fisika yang berbeda sama sekali.</li>
+              <li><strong>Entropi hanya untuk sistem termodinamika:</strong> Permainan dadu hanya merupakan analogi untuk memahami ketidakpastian, pilihan, peluang, dan informasi yang hilang; entropi sesungguhnya hanya berlaku bagi sistem termodinamika dengan partikel yang sangat banyak.</li>
+            </ul>
+          </div>
+        `
+      }
+    };
+
+    // =========================================================================
+    // 2. STATE GLOBAL SIMULASI
+    // =========================================================================
+    const state = {
+      mod: 1,
+      sub: 0,
+      playing: true,
+      speed: 1.0,
+      time: 0,
+      // Modul 1
+      m1: { Qh: 2000, Qc: 1500, phase: 0, cycleT: 0 },
+      // Modul 2
+      m2: { Qc: 1500, W: 300, phase: 0 },
+      // Modul 3
+      m3: {
+        freePhase: 'intact', // 'intact' | 'expanding' | 'settled'
+        freeTimer: 0,
+        freeParticles: [],
+        sandGrains: 0,
+        autoSand: false,
+        autoDir: 1,
+        autoTimer: 0,
+        heatPulse: 0,
+        sandParticles: []
+      },
+      // Modul 4
+      m4: { Th: 600, Tc: 300, t: 0, selectedStage: 0, particles: [] },
+      // Modul 5
+      m5: { r: 8.0, gamma: 1.40, t: 0, selectedStage: 0 },
+      // Modul 6
+      m6: { N: 16, particles: [], diceSum: 7 }
+    };
+
+    // =========================================================================
+    // 3. UTILITAS KANVAS & FORMAT ANGKA
+    // =========================================================================
+    const canvas = document.getElementById('sim-canvas');
+    const ctx = canvas.getContext('2d');
+    let canvasW = 800;
+    let canvasH = 500;
+
+    function resizeCanvas() {
+      const stage = document.getElementById('center-stage');
+      if (!stage) return;
+      const rect = stage.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvasW = Math.max(200, Math.floor(rect.width));
+      canvasH = Math.max(200, Math.floor(rect.height));
+      canvas.width = Math.floor(canvasW * dpr);
+      canvas.height = Math.floor(canvasH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    const resizeObserver = new ResizeObserver(() => resizeCanvas());
+
+    function fmt(val, dec = 1) {
+      return val.toLocaleString('id-ID', {
+        minimumFractionDigits: dec,
+        maximumFractionDigits: dec
+      });
+    }
+
+    function roundRect(x, y, w, h, r, fill, stroke, lw = 1.5) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.stroke(); }
+    }
+
+    function drawPillLabel(text, cx, cy, bg, fg, border = null) {
+      ctx.save();
+      ctx.font = '700 11.5px "JetBrains Mono", monospace';
+      const pad = 9;
+      const h = 22;
+      const w = ctx.measureText(text).width + pad * 2;
+      roundRect(cx - w / 2, cy - h / 2, w, h, 7, bg, border || fg, 1.3);
+      ctx.fillStyle = fg;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, cx, cy + 0.5);
+      ctx.restore();
+    }
+
+    function drawArrowFlow(x1, y1, x2, y2, thick, color, phase, packets = 3, dashed = false) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      if (len < 6) return;
+      const ux = dx / len;
+      const uy = dy / len;
+      const headLen = Math.min(20, Math.max(11, thick * 1.3));
+      const headHalf = Math.max(8, thick * 0.85);
+
+      ctx.save();
+      if (dashed) ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2 - ux * (headLen - 2), y2 - uy * (headLen - 2));
+      ctx.lineWidth = thick;
+      ctx.strokeStyle = color;
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - ux * headLen - uy * headHalf, y2 - uy * headLen + ux * headHalf);
+      ctx.lineTo(x2 - ux * headLen + uy * headHalf, y2 - uy * headLen - ux * headHalf);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+
+      if (!dashed && packets > 0) {
+        const span = len - headLen * 0.85;
+        for (let i = 0; i < packets; i++) {
+          const t = (phase + i / packets) % 1;
+          ctx.beginPath();
+          ctx.arc(x1 + ux * t * span, y1 + uy * t * span, Math.max(3, thick * 0.32), 0, Math.PI * 2);
+          ctx.fillStyle = '#FFFDF7';
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 4. INISIALISASI PARTIKEL & KONDISI AWAL
+    // =========================================================================
+    function initParticles() {
+      // Modul 3: Ekspansi Bebas & Butir Pasir
+      state.m3.freeParticles = [];
+      for (let i = 0; i < 44; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const s = 85 + Math.random() * 50;
+        state.m3.freeParticles.push({
+          nx: 0.08 + Math.random() * 0.84,
+          ny: 0.56 + Math.random() * 0.36,
+          vx: Math.cos(a) * s,
+          vy: Math.sin(a) * s
+        });
+      }
+
+      state.m3.sandParticles = [];
+      for (let i = 0; i < 34; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const s = 75 + Math.random() * 45;
+        state.m3.sandParticles.push({
+          nx: 0.1 + Math.random() * 0.8,
+          ny: 0.2 + Math.random() * 0.7,
+          vx: Math.cos(a) * s,
+          vy: Math.sin(a) * s
+        });
+      }
+
+      // Modul 4: Carnot
+      state.m4.particles = [];
+      for (let i = 0; i < 32; i++) {
+        const a = Math.random() * Math.PI * 2;
+        state.m4.particles.push({
+          nx: 0.1 + Math.random() * 0.8,
+          ny: 0.1 + Math.random() * 0.8,
+          ux: Math.cos(a),
+          uy: Math.sin(a)
+        });
+      }
+
+      // Modul 6: Gas Entropi
+      initM6Gas();
+    }
+
+    function initM6Gas() {
+      state.m6.particles = [];
+      for (let i = 0; i < state.m6.N; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const s = 105 + Math.random() * 55;
+        state.m6.particles.push({
+          nx: 0.08 + Math.random() * 0.84,
+          ny: 0.08 + Math.random() * 0.84,
+          vx: Math.cos(a) * s,
+          vy: Math.sin(a) * s
+        });
+      }
+    }
+
+    // =========================================================================
+    // 5. NAVIGASI MODUL, SUBMENU, KONTROL & PANEL KANAN
+    // =========================================================================
+    function selectModule(modNum) {
+      state.mod = modNum;
+      state.sub = 0;
+
+      for (let i = 1; i <= 6; i++) {
+        const tab = document.getElementById(`tab-${i}`);
+        if (i === modNum) tab.classList.add('active');
+        else tab.classList.remove('active');
+      }
+
+      renderSubmenus();
+      buildControlsAndMetrics();
+      renderRightPanel();
+    }
+
+    function selectSubmenu(subIdx) {
+      state.sub = subIdx;
+      renderSubmenus();
+      buildControlsAndMetrics();
+      renderRightPanel();
+    }
+
+    function renderSubmenus() {
+      const container = document.getElementById('submenu-container');
+      const subs = MODULE_DEFS[state.mod].submenus;
+      container.innerHTML = subs.map((label, idx) => `
+        <button class="sub-pill ${idx === state.sub ? 'active' : ''}" onclick="selectSubmenu(${idx})">${label}</button>
+      `).join('');
+    }
+
+    function togglePlayPause() {
+      state.playing = !state.playing;
+      document.getElementById('btn-play-pause').innerHTML = state.playing ? '&#10074;&#10074; Jeda' : '&#9654; Putar';
+    }
+
+    function updateGlobalSpeed(val) {
+      state.speed = parseFloat(val);
+      const txt = `${state.speed.toFixed(2).replace(/\.00$/, '.0')}\u00D7`;
+      document.getElementById('speed-badge').textContent = txt;
+      document.getElementById('speed-val-text').textContent = txt;
+    }
+
+    function stepSimulation() {
+      state.playing = false;
+      document.getElementById('btn-play-pause').innerHTML = '&#9654; Putar';
+      if (state.mod === 1) {
+        state.m1.phase = (state.m1.phase + 0.15) % 1;
+        state.m1.cycleT = (state.m1.cycleT + 0.15) % 1;
+      } else if (state.mod === 2) {
+        state.m2.phase = (state.m2.phase + 0.15) % 1;
+      } else if (state.mod === 3) {
+        if (state.sub === 0 && state.m3.freePhase === 'intact') triggerFreeExpansion();
+        else if (state.sub === 1) addSandGrain();
+      } else if (state.mod === 4) {
+        state.m4.t = (state.m4.t + 0.25) % 4;
+      } else if (state.mod === 5) {
+        state.m5.t = (state.m5.t + 0.25) % 6;
+      }
+    }
+
+    function resetCurrentModule() {
+      if (state.mod === 1) {
+        state.m1.Qh = 2000;
+        state.m1.Qc = 1500;
+        state.m1.phase = 0;
+        state.m1.cycleT = 0;
+      } else if (state.mod === 2) {
+        state.m2.Qc = 1500;
+        state.m2.W = 300;
+        state.m2.phase = 0;
+      } else if (state.mod === 3) {
+        state.m3.freePhase = 'intact';
+        state.m3.freeTimer = 0;
+        state.m3.sandGrains = 0;
+        state.m3.autoSand = false;
+        state.m3.autoDir = 1;
+        state.m3.heatPulse = 0;
+        initParticles();
+      } else if (state.mod === 4) {
+        state.m4.Th = 600;
+        state.m4.Tc = 300;
+        state.m4.t = 0;
+        state.m4.selectedStage = 0;
+      } else if (state.mod === 5) {
+        state.m5.r = 8.0;
+        state.m5.gamma = 1.40;
+        state.m5.t = 0;
+        state.m5.selectedStage = 0;
+      } else if (state.mod === 6) {
+        state.m6.N = 16;
+        state.m6.diceSum = 7;
+        initM6Gas();
+      }
+      state.playing = true;
+      document.getElementById('btn-play-pause').innerHTML = '&#10074;&#10074; Jeda';
+      buildControlsAndMetrics();
+      renderRightPanel();
+    }
+
+    // =========================================================================
+    // 6. PEMBANGUN KONTROL PANEL KIRI & METRIK DINAMIS
+    // =========================================================================
+    function buildControlsAndMetrics() {
+      const ctrlBox = document.getElementById('dynamic-controls');
+      const m = state.mod;
+      const s = state.sub;
+
+      if (m === 1) {
+        const isImp = (s === 1);
+        const isIsoOnce = (s === 2);
+        const maxQc = Math.max(100, state.m1.Qh - 50);
+        if (state.m1.Qc > maxQc) state.m1.Qc = maxQc;
+
+        ctrlBox.innerHTML = `
+          <div class="control-box">
+            <div class="control-header">
+              <span style="color:var(--hot);">Kalor Masuk $|Q_h|$</span>
+              <span class="val-badge" id="lbl-m1-qh" style="background:var(--hot-soft); color:var(--hot);">${state.m1.Qh} J</span>
+            </div>
+            <input type="range" class="r-hot" min="500" max="4000" step="50" value="${state.m1.Qh}"
+              oninput="state.m1.Qh=+this.value; buildControlsAndMetrics();" />
+            <div class="range-ticks"><span>500 J</span><span>4000 J</span></div>
+          </div>
+
+          <div class="control-box" style="${(isImp || isIsoOnce) ? 'opacity:0.48; pointer-events:none;' : ''}">
+            <div class="control-header">
+              <span style="color:var(--cold);">Kalor Buang $|Q_c|$</span>
+              <span class="val-badge" id="lbl-m1-qc" style="background:var(--cold-soft); color:var(--cold);">${(isImp || isIsoOnce) ? 0 : state.m1.Qc} J</span>
+            </div>
+            <input type="range" class="r-cold" min="100" max="${maxQc}" step="50" value="${state.m1.Qc}"
+              oninput="state.m1.Qc=+this.value; buildControlsAndMetrics();" />
+            <div class="range-ticks"><span>100 J</span><span>${maxQc} J</span></div>
+          </div>
+        `;
+      } else if (m === 2) {
+        const isImp = (s === 2);
+        ctrlBox.innerHTML = `
+          <div class="control-box">
+            <div class="control-header">
+              <span style="color:var(--cold);">Kalor Dingin $|Q_c|$</span>
+              <span class="val-badge" style="background:var(--cold-soft); color:var(--cold);">${state.m2.Qc} J</span>
+            </div>
+            <input type="range" class="r-cold" min="200" max="3000" step="50" value="${state.m2.Qc}"
+              oninput="state.m2.Qc=+this.value; buildControlsAndMetrics();" />
+            <div class="range-ticks"><span>200 J</span><span>3000 J</span></div>
+          </div>
+
+          <div class="control-box" style="${isImp ? 'opacity:0.48; pointer-events:none;' : ''}">
+            <div class="control-header">
+              <span style="color:var(--work);">Kerja Kompresor $W$</span>
+              <span class="val-badge" style="background:var(--work-soft); color:var(--work);">${isImp ? 0 : state.m2.W} J</span>
+            </div>
+            <input type="range" class="r-work" min="100" max="1500" step="50" value="${state.m2.W}"
+              oninput="state.m2.W=+this.value; buildControlsAndMetrics();" />
+            <div class="range-ticks"><span>100 J</span><span>1500 J</span></div>
+          </div>
+        `;
+      } else if (m === 3) {
+        if (s === 0) {
+          ctrlBox.innerHTML = `
+            <div class="control-box">
+              <div class="control-header"><span>Aksi Membran Pemisah</span></div>
+              <button class="btn-ctrl hot" onclick="triggerFreeExpansion()">&#9889; Pecahkan Membran</button>
+              <button class="btn-ctrl" onclick="resetCurrentModule()">&#8634; Pulihkan Membran Awal</button>
+            </div>
+          `;
+        } else {
+          ctrlBox.innerHTML = `
+            <div class="control-box">
+              <div class="control-header">
+                <span>Butir Pasir di Piston</span>
+                <span class="val-badge" style="background:var(--amber-soft); color:#92400E;">${state.m3.sandGrains} / 20</span>
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px;">
+                <button class="btn-ctrl amber" onclick="addSandGrain()">+ Butir (+1)</button>
+                <button class="btn-ctrl cold" onclick="removeSandGrain()">&minus; Butir (&minus;1)</button>
+              </div>
+              <button class="btn-ctrl primary" onclick="toggleAutoSand()">
+                ${state.m3.autoSand ? '&#10074;&#10074; Hentikan Auto-Pasir' : '&#9654; Auto-Simulasi Bolak-Balik'}
+              </button>
+            </div>
+          `;
+        }
+      } else if (m === 4) {
+        const maxTc = Math.min(500, state.m4.Th - 50);
+        if (state.m4.Tc > maxTc) state.m4.Tc = maxTc;
+        let stageSelectorHTML = '';
+        if (s === 1) {
+          const stages = ['A\u2192B Isotermal (Th)', 'B\u2192C Adiabatik (Q=0)', 'C\u2192D Isotermal (Tc)', 'D\u2192A Adiabatik (Q=0)'];
+          stageSelectorHTML = `
+            <div class="control-box">
+              <div class="control-header"><span>Pilih Tahap Aktif</span></div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px;">
+                ${stages.map((stName, idx) => `
+                  <button class="btn-ctrl ${state.m4.selectedStage === idx ? 'primary' : ''}"
+                    onclick="state.m4.selectedStage=${idx}; state.m4.t=${idx}+0.05; buildControlsAndMetrics();">
+                    ${stName.split(' ')[0]}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }
+        ctrlBox.innerHTML = `
+          <div class="control-box">
+            <div class="control-header">
+              <span style="color:var(--hot);">Reservoir Panas $T_h$</span>
+              <span class="val-badge" style="background:var(--hot-soft); color:var(--hot);">${state.m4.Th} K</span>
+            </div>
+            <input type="range" class="r-hot" min="400" max="1000" step="10" value="${state.m4.Th}"
+              oninput="state.m4.Th=+this.value; buildControlsAndMetrics();" />
+            <div class="range-ticks"><span>400 K</span><span>1000 K</span></div>
+          </div>
+
+          <div class="control-box">
+            <div class="control-header">
+              <span style="color:var(--cold);">Reservoir Dingin $T_c$</span>
+              <span class="val-badge" style="background:var(--cold-soft); color:var(--cold);">${state.m4.Tc} K</span>
+            </div>
+            <input type="range" class="r-cold" min="200" max="${maxTc}" step="10" value="${state.m4.Tc}"
+              oninput="state.m4.Tc=+this.value; buildControlsAndMetrics();" />
+            <div class="range-ticks"><span>200 K</span><span>${maxTc} K</span></div>
+          </div>
+          ${stageSelectorHTML}
+        `;
+      } else if (m === 5) {
+        let stageBtns = '';
+        if (s === 1) {
+          const stLabels = ['1. Hisap', '2. Kompresi', '3. Busi', '4. Usaha', '5. Pelepas Q', '6. Buang'];
+          stageBtns = `
+            <div class="control-box">
+              <div class="control-header"><span>Pilih Tahap Siklus Otto</span></div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px;">
+                ${stLabels.map((lbl, idx) => `
+                  <button class="btn-ctrl ${state.m5.selectedStage === idx ? 'primary' : ''}"
+                    onclick="state.m5.selectedStage=${idx}; state.m5.t=${idx}+0.05; buildControlsAndMetrics();">
+                    ${lbl}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }
+        ctrlBox.innerHTML = `
+          <div class="control-box">
+            <div class="control-header">
+              <span style="color:var(--work);">Rasio Kompresi $r = V_1/V_2$</span>
+              <span class="val-badge" style="background:var(--work-soft); color:var(--work);">${fmt(state.m5.r, 1)}</span>
+            </div>
+            <input type="range" class="r-work" min="6" max="18" step="0.5" value="${state.m5.r}"
+              oninput="state.m5.r=+this.value; buildControlsAndMetrics();" />
+            <div class="range-ticks"><span>6,0</span><span>18,0</span></div>
+          </div>
+
+          <div class="control-box">
+            <div class="control-header">
+              <span style="color:var(--amber);">Indeks Adiabatik $\\gamma$</span>
+              <span class="val-badge" style="background:var(--amber-soft); color:#92400E;">${fmt(state.m5.gamma, 2)}</span>
+            </div>
+            <input type="range" class="r-amber" min="1.30" max="1.67" step="0.01" value="${state.m5.gamma}"
+              oninput="state.m5.gamma=+this.value; buildControlsAndMetrics();" />
+            <div class="range-ticks"><span>1,30</span><span>1,67</span></div>
+          </div>
+          ${stageBtns}
+        `;
+      } else if (m === 6) {
+        if (s === 0) {
+          ctrlBox.innerHTML = `
+            <div class="control-box">
+              <div class="control-header">
+                <span>Jumlah Molekul Gas $N$</span>
+                <span class="val-badge" style="background:#EFE6D0;">${state.m6.N}</span>
+              </div>
+              <input type="range" min="8" max="40" step="2" value="${state.m6.N}"
+                oninput="state.m6.N=+this.value; initM6Gas(); buildControlsAndMetrics();" />
+              <div class="range-ticks"><span>8</span><span>40</span></div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-top:3px;">
+                <button class="btn-ctrl hot" onclick="gatherGasLeft()">Kumpulkan Kiri</button>
+                <button class="btn-ctrl cold" onclick="randomizeGas()">Acak Posisi</button>
+              </div>
+            </div>
+          `;
+        } else {
+          let sumBtns = '';
+          for (let sum = 2; sum <= 12; sum++) {
+            sumBtns += `<button class="btn-ctrl ${state.m6.diceSum === sum ? 'primary' : ''}" style="padding:4px 2px;"
+              onclick="state.m6.diceSum=${sum}; buildControlsAndMetrics();">${sum}</button>`;
+          }
+          ctrlBox.innerHTML = `
+            <div class="control-box">
+              <div class="control-header">
+                <span>Keadaan Makro (Jumlah Dadu)</span>
+                <span class="val-badge" style="background:var(--amber-soft); color:#92400E;">${state.m6.diceSum}</span>
+              </div>
+              <div style="display:grid; grid-template-columns:repeat(6, 1fr); gap:4px;">
+                ${sumBtns}
+              </div>
+              <button class="btn-ctrl work" onclick="rollRandomDice()">&#127922; Lempar Dadu Acak</button>
+            </div>
+          `;
+        }
+      }
+
+      typesetMath(ctrlBox);
+      updateMetricsDisplay();
+    }
+
+    function renderRightPanel() {
+      const panel = document.getElementById('right-info-panel');
+      const def = MODULE_DEFS[state.mod];
+      const subName = def.submenus[state.sub];
+
+      const activeViewCard = `
+        <div class="info-card">
+          <h3>&#128065; Tampilan Aktif: ${subName}</h3>
+          <p id="dynamic-view-desc">${getDynamicViewDescription()}</p>
+        </div>
+      `;
+
+      panel.innerHTML = def.conceptHTML + activeViewCard + def.misconceptionHTML;
+      typesetMath(panel);
+    }
+
+    function getDynamicViewDescription() {
+      const m = state.mod, s = state.sub;
+      if (m === 1) {
+        if (s === 0) return 'Sisi kiri menampilkan silinder piston siklik yang menyerap kalor merah $|Q_h|$, melakukan kerja hijau $W_{\\text{eng}}$, dan membuang kalor biru $|Q_c|$. Sisi kanan menampilkan diagram alir energi proporsional.';
+        if (s === 1) return 'Mode ini memvisualisasikan mesin hipotetis dengan $|Q_c| = 0$ ($e = 100\\%$). Tanda silang merah menunjukkan pelanggaran langsung terhadap Pernyataan Kelvin&ndash;Planck.';
+        return 'Perbandingan berdampingan: di kiri adalah ekspansi isotermal satu arah ($\\Delta E_{\\text{int}} = 0 \\Rightarrow W = Q$, volume akhir membesar), sedangkan di kanan adalah mesin siklik yang wajib membuang $|Q_c|$ untuk kembali ke volume awal.';
+      }
+      if (m === 2) {
+        if (s === 0) return 'Pada mode pendingin (kulkas/AC), fokus utama adalah menyerap kalor $|Q_c|$ sebanyak mungkin dari ruang dingin $T_c$ dengan kerja kompresor $W$ sekecil mungkin ($\\text{COP} = |Q_c|/W$).';
+        if (s === 1) return 'Pada mode pemanas ruangan, energi total yang dilepas ke dalam ruangan hangat adalah $|Q_h| = |Q_c| + W$, sehingga $\\text{COP (pemanas)} = |Q_h|/W = \\text{COP (pendingin)} + 1$.';
+        return 'Tanpa kerja eksternal ($W = 0$), kalor tidak pernah mengalir secara spontan dari reservoir dingin $T_c$ ke reservoir panas $T_h$ (pelanggaran Pernyataan Clausius).';
+      }
+      if (m === 3) {
+        if (s === 0) return 'Ketika membran dipecah, gas berekspansi cepat mengisi ruang vakum ($W = 0, Q = 0, T_f = T_i$). Perhatikan bahwa pada diagram $P\\text{–}V$ hanya terdapat titik $i$ dan $f$ tanpa garis kurva penghubung.';
+        return 'Penambahan atau pengangkatan butir pasir menggeser kesetimbangan secara perlahan sehingga sistem selalu terdefinisi pada setiap titik sepanjang kurva isotermal $PV = \\text{konstan}$.';
+      }
+      if (m === 4) {
+        if (s === 0) return 'Silinder piston di kiri berganti kontak secara otomatis antara reservoir $T_h$, isolator $Q=0$, dan reservoir $T_c$, tersinkronisasi penuh dengan titik bergerak pada diagram $P\\text{–}V$ di kanan.';
+        if (s === 1) return 'Gunakan tombol tahap pada panel kiri untuk mengisolasi dan mengamati masing-masing dari keempat proses reversibel penyusun siklus Carnot.';
+        return 'Grafik batang membandingkan peningkatan efisiensi Carnot $e_C = 1 - T_c/T_h$ ketika suhu dingin $T_c$ diturunkan $50\\text{ K}$ dibanding ketika suhu panas $T_h$ dinaikkan $50\\text{ K}$.';
+      }
+      if (m === 5) {
+        if (s === 0) return 'Animasi katup masuk/buang, percikan busi, gerak piston, dan putaran poros engkol tersinkronisasi serempak dengan lintasan $O \\to A \\to B \\to C \\to D \\to A \\to O$ pada diagram $P\\text{–}V$.';
+        if (s === 1) return 'Pilih salah satu dari 6 tahapan pada panel kiri untuk memeriksa posisi katup, arah gerak piston, dan segmen kurva $P\\text{–}V$ yang bersesuaian.';
+        return 'Perbandingan kurva efisiensi $e = 1 - 1/r^{\\gamma - 1}$ menunjukkan mengapa mesin Diesel ($r \\approx 15\\text{–}22$) memiliki efisiensi teoretis dan nyata lebih tinggi daripada mesin bensin ($r \\approx 8\\text{–}10$).';
+      }
+      if (m === 6) {
+        if (s === 0) return 'Molekul gas bergerak acak melintasi celah partisi. Grafik batang di sisi kanan memperlihatkan bahwa keadaan makro seimbang ($n_L \\approx n_R$) memiliki multiplisitas $\\Omega$ dan entropi $S$ jauh lebih besar.';
+        return 'Matriks $6 \\times 6$ menampilkan seluruh 36 keadaan mikro dua dadu yang berpeluang sama ($1/36$), dikelompokkan berdasarkan keadaan makro jumlah mata dadu ($2$ hingga $12$).';
+      }
+      return '';
+    }
+
+    function typesetMath(el) {
+      if (window.MathJax && window.MathJax.typesetPromise) {
+        window.MathJax.typesetPromise([el]).catch(() => {});
+      }
+    }
+
+    // =========================================================================
+    // 7. UPDATE METRIK KUANTITATIF DI PANEL KIRI
+    // =========================================================================
+    function updateMetricsDisplay() {
+      const box = document.getElementById('dynamic-metrics');
+      const stageInd = document.getElementById('stage-indicator-text');
+      const m = state.mod, s = state.sub;
+
+      if (m === 1) {
+        const Qh = state.m1.Qh;
+        const Qc = (s === 1 || s === 2) ? 0 : state.m1.Qc;
+        const W = Qh - Qc;
+        const eff = (W / Qh) * 100;
+        stageInd.textContent = s === 0 ? 'Siklus Nyata' : s === 1 ? 'Pelanggaran Kelvin-Planck' : 'Isotermal 1x vs Siklus';
+        box.innerHTML = `
+          <div class="metric-card"><span class="metric-title">Kalor Masuk |Qh|</span><span class="metric-value" style="color:var(--hot);">${Qh} J</span></div>
+          <div class="metric-card"><span class="metric-title">Kalor Buang |Qc|</span><span class="metric-value" style="color:var(--cold);">${Qc} J</span></div>
+          <div class="metric-card"><span class="metric-title">Kerja Neto W_eng</span><span class="metric-value" style="color:var(--work);">${W} J</span></div>
+          <div class="metric-card"><span class="metric-title">Efisiensi Termal e</span><span class="metric-value">${fmt(eff, 1)}%</span></div>
+        `;
+      } else if (m === 2) {
+        const Qc = state.m2.Qc;
+        const W = (s === 2) ? 0 : state.m2.W;
+        const Qh = Qc + W;
+        const copCool = W > 0 ? fmt(Qc / W, 2) : '\u221E';
+        const copHeat = W > 0 ? fmt(Qh / W, 2) : '\u221E';
+        stageInd.textContent = s === 0 ? 'Mode Pendingin' : s === 1 ? 'Mode Pemanas' : 'Pelanggaran Clausius';
+        box.innerHTML = `
+          <div class="metric-card"><span class="metric-title">Kalor Dingin |Qc|</span><span class="metric-value" style="color:var(--cold);">${Qc} J</span></div>
+          <div class="metric-card"><span class="metric-title">Kerja Masuk W</span><span class="metric-value" style="color:var(--work);">${W} J</span></div>
+          <div class="metric-card"><span class="metric-title">COP Pendingin</span><span class="metric-value" style="color:var(--cold);">${copCool}</span></div>
+          <div class="metric-card"><span class="metric-title">COP Pemanas</span><span class="metric-value" style="color:var(--hot);">${copHeat}</span></div>
+        `;
+      } else if (m === 3) {
+        if (s === 0) {
+          const settled = state.m3.freePhase === 'settled';
+          stageInd.textContent = settled ? 'Setimbang Akhir (Vf = 2Vi)' : state.m3.freePhase === 'expanding' ? 'Ekspansi Turbulen' : 'Membran Utuh (Vi)';
+          box.innerHTML = `
+            <div class="metric-card"><span class="metric-title">Kalor (Q)</span><span class="metric-value">0 J (Isolasi)</span></div>
+            <div class="metric-card"><span class="metric-title">Kerja (W)</span><span class="metric-value" style="color:var(--work);">0 J (Vakum)</span></div>
+            <div class="metric-card"><span class="metric-title">Volume Gas</span><span class="metric-value">${settled ? '2,00 Vi' : '1,00 Vi'}</span></div>
+            <div class="metric-card"><span class="metric-title">Tekanan Akhir</span><span class="metric-value">${settled ? '0,50 Pi' : '1,00 Pi'}</span></div>
+          `;
+        } else {
+          const vRatio = 1.0 - 0.5 * (state.m3.sandGrains / 20);
+          const pRatio = 1.0 / vRatio;
+          stageInd.textContent = `Kuasi-Statik (${state.m3.sandGrains}/20 Butir)`;
+          box.innerHTML = `
+            <div class="metric-card"><span class="metric-title">Volume (V/V0)</span><span class="metric-value">${fmt(vRatio, 2)}</span></div>
+            <div class="metric-card"><span class="metric-title">Tekanan (P/P0)</span><span class="metric-value">${fmt(pRatio, 2)}</span></div>
+            <div class="metric-card"><span class="metric-title">Suhu Gas (T)</span><span class="metric-value" style="color:var(--hot);">Konstan</span></div>
+            <div class="metric-card"><span class="metric-title">Sifat Lintasan</span><span class="metric-value" style="color:var(--work);">Reversibel</span></div>
+          `;
+        }
+      } else if (m === 4) {
+        const effC = (1 - state.m4.Tc / state.m4.Th) * 100;
+        const stNames = ['A\u2192B Isotermal', 'B\u2192C Adiabatik', 'C\u2192D Isotermal', 'D\u2192A Adiabatik'];
+        const curStage = Math.floor(state.m4.t) % 4;
+        stageInd.textContent = stNames[curStage];
+        box.innerHTML = `
+          <div class="metric-card"><span class="metric-title">Suhu Panas Th</span><span class="metric-value" style="color:var(--hot);">${state.m4.Th} K</span></div>
+          <div class="metric-card"><span class="metric-title">Suhu Dingin Tc</span><span class="metric-value" style="color:var(--cold);">${state.m4.Tc} K</span></div>
+          <div class="metric-card"><span class="metric-title">Rasio |Qc|/|Qh|</span><span class="metric-value">${fmt(state.m4.Tc / state.m4.Th, 3)}</span></div>
+          <div class="metric-card"><span class="metric-title">Efisiensi Carnot</span><span class="metric-value" style="color:var(--work);">${fmt(effC, 1)}%</span></div>
+        `;
+      } else if (m === 5) {
+        const effO = (1 - 1 / Math.pow(state.m5.r, state.m5.gamma - 1)) * 100;
+        const stNames = ['1. Hisap (O\u2192A)', '2. Kompresi (A\u2192B)', '3. Busi (B\u2192C)', '4. Usaha (C\u2192D)', '5. Lepas Q (D\u2192A)', '6. Buang (A\u2192O)'];
+        const curStage = Math.floor(state.m5.t) % 6;
+        stageInd.textContent = stNames[curStage];
+        box.innerHTML = `
+          <div class="metric-card"><span class="metric-title">Rasio Kompresi r</span><span class="metric-value" style="color:var(--work);">${fmt(state.m5.r, 1)}</span></div>
+          <div class="metric-card"><span class="metric-title">Indeks &gamma;</span><span class="metric-value" style="color:var(--amber);">${fmt(state.m5.gamma, 2)}</span></div>
+          <div class="metric-card"><span class="metric-title">Efisiensi Ideal</span><span class="metric-value" style="color:var(--work);">${fmt(effO, 1)}%</span></div>
+          <div class="metric-card"><span class="metric-title">Efisiensi Nyata</span><span class="metric-value">~15%&ndash;20%</span></div>
+        `;
+      } else if (m === 6) {
+        if (s === 0) {
+          let nL = 0;
+          state.m6.particles.forEach(p => { if (p.nx < 0.5) nL++; });
+          const nR = state.m6.N - nL;
+          const om = comb(state.m6.N, nL);
+          const prob = (om / Math.pow(2, state.m6.N)) * 100;
+          const sVal = Math.log(om);
+          stageInd.textContent = `Makro (${nL} Kiri, ${nR} Kanan)`;
+          box.innerHTML = `
+            <div class="metric-card"><span class="metric-title">Kiri / Kanan</span><span class="metric-value">${nL} / ${nR}</span></div>
+            <div class="metric-card"><span class="metric-title">Multiplisitas &Omega;</span><span class="metric-value" style="color:var(--work);">${fmtOmega(om)}</span></div>
+            <div class="metric-card"><span class="metric-title">Peluang Makro</span><span class="metric-value" style="color:var(--cold);">${fmt(prob, prob < 1 ? 3 : 2)}%</span></div>
+            <div class="metric-card"><span class="metric-title">Entropi S/k_B</span><span class="metric-value" style="color:var(--hot);">${fmt(sVal, 2)}</span></div>
+          `;
+        } else {
+          const om = 6 - Math.abs(7 - state.m6.diceSum);
+          const prob = (om / 36) * 100;
+          stageInd.textContent = `Jumlah Dadu = ${state.m6.diceSum}`;
+          box.innerHTML = `
+            <div class="metric-card"><span class="metric-title">Keadaan Makro</span><span class="metric-value">Jumlah = ${state.m6.diceSum}</span></div>
+            <div class="metric-card"><span class="metric-title">Multiplisitas &Omega;</span><span class="metric-value" style="color:var(--work);">${om} dari 36</span></div>
+            <div class="metric-card"><span class="metric-title">Peluang</span><span class="metric-value" style="color:var(--cold);">${fmt(prob, 1)}%</span></div>
+            <div class="metric-card"><span class="metric-title">Ketidakpastian</span><span class="metric-value">${om === 1 ? 'Nol (Pasti)' : om <= 3 ? 'Sedang' : 'Tinggi'}</span></div>
+          `;
+        }
+      }
+    }
+
+    // =========================================================================
+    // 8. AKSI INTERAKTIF MODUL 3 & MODUL 6
+    // =========================================================================
+    function triggerFreeExpansion() {
+      if (state.m3.freePhase !== 'intact') return;
+      state.m3.freePhase = 'expanding';
+      state.m3.freeTimer = 0;
+      state.m3.freeParticles.forEach(p => { p.vy = -Math.abs(p.vy) * 1.5; });
+      updateMetricsDisplay();
+    }
+
+    function addSandGrain() {
+      if (state.m3.sandGrains < 20) {
+        state.m3.sandGrains++;
+        state.m3.heatPulse = 1.0;
+        buildControlsAndMetrics();
+      }
+    }
+
+    function removeSandGrain() {
+      if (state.m3.sandGrains > 0) {
+        state.m3.sandGrains--;
+        state.m3.heatPulse = -1.0;
+        buildControlsAndMetrics();
+      }
+    }
+
+    function toggleAutoSand() {
+      state.m3.autoSand = !state.m3.autoSand;
+      buildControlsAndMetrics();
+    }
+
+    function gatherGasLeft() {
+      state.m6.particles.forEach(p => {
+        p.nx = 0.06 + Math.random() * 0.38;
+        p.ny = 0.08 + Math.random() * 0.84;
+      });
+      updateMetricsDisplay();
+    }
+
+    function randomizeGas() {
+      state.m6.particles.forEach(p => {
+        p.nx = 0.06 + Math.random() * 0.88;
+        p.ny = 0.08 + Math.random() * 0.84;
+      });
+      updateMetricsDisplay();
+    }
+
+    function rollRandomDice() {
+      const d1 = 1 + Math.floor(Math.random() * 6);
+      const d2 = 1 + Math.floor(Math.random() * 6);
+      state.m6.diceSum = d1 + d2;
+      buildControlsAndMetrics();
+    }
+
+    function comb(n, k) {
+      if (k < 0 || k > n) return 0;
+      let res = 1;
+      for (let i = 1; i <= k; i++) res = (res * (n - i + 1)) / i;
+      return Math.round(res);
+    }
+
+    function fmtOmega(v) {
+      return v < 1e9 ? v.toLocaleString('id-ID') : v.toExponential(2).replace('e+', '\u00D710^');
+    }
+
+    // =========================================================================
+    // 9. RENDERING VISUALISASI KANVAS TENGAH (6 MODUL)
+    // =========================================================================
+    function renderFrame(dt) {
+      ctx.clearRect(0, 0, canvasW, canvasH);
+      const m = state.mod;
+      if (m === 1) renderMod1(dt);
+      else if (m === 2) renderMod2(dt);
+      else if (m === 3) renderMod3(dt);
+      else if (m === 4) renderMod4(dt);
+      else if (m === 5) renderMod5(dt);
+      else if (m === 6) renderMod6(dt);
+    }
+
+    // -------------------------------------------------------------------------
+    // RENDER MODUL 1: MESIN KALOR & HUKUM II
+    // -------------------------------------------------------------------------
+    function renderMod1(dt) {
+      const s1 = state.m1;
+      const sub = state.sub;
+      if (state.playing) {
+        s1.phase = (s1.phase + dt * 0.65 * state.speed) % 1;
+        s1.cycleT = (s1.cycleT + dt * 0.45 * state.speed) % 1;
+      }
+
+      const midX = canvasW * 0.5;
+      // Garis pembagi visual halus
+      ctx.beginPath();
+      ctx.moveTo(midX, 16);
+      ctx.lineTo(midX, canvasH - 16);
+      ctx.strokeStyle = '#E6DEC8';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      if (sub === 2) {
+        // SUBMENU 3: Perbandingan Ekspansi Isotermal 1x vs Proses Siklik
+        // Sisi Kiri: Ekspansi Isotermal Satu Arah (W = Q, tidak kembali ke awal)
+        const lx = midX * 0.5;
+        ctx.fillStyle = '#1C2127';
+        ctx.font = '800 13px "Plus Jakarta Sans", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('A. Ekspansi Isotermal Satu Arah (1\u00D7)', lx, 24);
+
+        const cylW = Math.min(130, midX * 0.45);
+        const cylX = lx - cylW / 2;
+        const cylTop = 52;
+        const cylBot = canvasH - 74;
+        const expProg = 0.25 + 0.65 * s1.cycleT; // Memuai terus dari 25% ke 90%
+        const gasH = (cylBot - cylTop - 20) * expProg;
+        const pistY = cylBot - gasH;
+
+        ctx.fillStyle = 'rgba(217, 78, 52, 0.14)';
+        ctx.fillRect(cylX, pistY, cylW, gasH);
+        ctx.strokeStyle = '#1C2127';
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(cylX, cylTop, cylW, cylBot - cylTop);
+        roundRect(cylX + 2, pistY - 12, cylW - 4, 12, 3, '#CBD5E1', '#1C2127', 1.5);
+
+        // Reservoir panas di bawah
+        roundRect(cylX - 15, cylBot + 6, cylW + 30, 34, 8, '#FDECE9', '#D94E34', 1.8);
+        ctx.fillStyle = '#D94E34';
+        ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText('Reservoir Panas (T tetap)', lx, cylBot + 27);
+
+        drawArrowFlow(lx, cylBot + 4, lx, cylBot - 22, 8, '#D94E34', s1.phase, 2, false);
+        drawArrowFlow(lx + cylW / 2 + 24, pistY + 12, lx + cylW / 2 + 24, pistY - 34, 8, '#0D9488', s1.phase, 2, false);
+        drawPillLabel('\u0394E_int = 0 \u2192 W = Q', lx, canvasH - 16, '#F0FDFA', '#0D9488');
+
+        // Sisi Kanan: Mesin Kalor Siklik (Wajib membuang |Qc|)
+        const rx = midX + midX * 0.5;
+        ctx.fillStyle = '#1C2127';
+        ctx.font = '800 13px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText('B. Mesin Kalor Siklik (Wajib Buang |Qc|)', rx, 24);
+
+        const strokeWave = 0.5 + 0.35 * Math.sin(s1.cycleT * Math.PI * 2);
+        const rGasH = (cylBot - cylTop - 20) * strokeWave;
+        const rPistY = cylBot - rGasH;
+        const rCylX = rx - cylW / 2;
+
+        ctx.fillStyle = 'rgba(13, 148, 136, 0.14)';
+        ctx.fillRect(rCylX, rPistY, cylW, rGasH);
+        ctx.strokeStyle = '#1C2127';
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(rCylX, cylTop, cylW, cylBot - cylTop);
+        roundRect(rCylX + 2, rPistY - 12, cylW - 4, 12, 3, '#CBD5E1', '#1C2127', 1.5);
+
+        const expanding = Math.cos(s1.cycleT * Math.PI * 2) >= 0;
+        if (expanding) {
+          roundRect(rCylX - 15, cylBot + 6, cylW + 30, 34, 8, '#FDECE9', '#D94E34', 1.8);
+          ctx.fillStyle = '#D94E34';
+          ctx.fillText('Serap |Qh| (Ekspansi)', rx, cylBot + 27);
+          drawArrowFlow(rx, cylBot + 4, rx, cylBot - 22, 8, '#D94E34', s1.phase, 2, false);
+        } else {
+          roundRect(rCylX - 15, cylBot + 6, cylW + 30, 34, 8, '#EFF6FF', '#2563EB', 1.8);
+          ctx.fillStyle = '#2563EB';
+          ctx.fillText('Buang |Qc| (Kompresi Balik)', rx, cylBot + 27);
+          drawArrowFlow(rx, cylBot - 22, rx, cylBot + 4, 8, '#2563EB', s1.phase, 2, false);
+        }
+        drawPillLabel('W_eng = |Qh| \u2212 |Qc| < |Qh|', rx, canvasH - 16, '#FEF3C7', '#92400E', '#D97706');
+        return;
+      }
+
+      // SUBMENU 1 & 2: Skematik Mesin Kalor & Grafik Batang Neraca Energi
+      const isImp = (sub === 1);
+      const Qh = s1.Qh;
+      const Qc = isImp ? 0 : s1.Qc;
+      const W = Qh - Qc;
+
+      // KIRI KANVAS: Diagram Skematik Reservoir - Mesin - Kerja
+      const cx = midX * 0.42;
+      const resW = Math.min(200, midX * 0.56);
+      const resH = 48;
+      const topY = 26;
+      const midY = canvasH * 0.5;
+      const botY = canvasH - 26 - resH;
+      const engR = Math.min(44, canvasH * 0.11);
+
+      const tQh = 6 + (Qh / 4000) * 16;
+      const tW = 6 + (W / 4000) * 16;
+      const tQc = Qc > 0 ? 5 + (Qc / 4000) * 16 : 3.5;
+
+      drawArrowFlow(cx, topY + resH, cx, midY - engR - 4, tQh, '#D94E34', s1.phase, 3, false);
+      drawPillLabel(`|Qh| = ${Qh} J`, cx - resW * 0.34, (topY + resH + midY - engR) / 2, '#FDECE9', '#D94E34');
+
+      const rightX = Math.min(midX - 24, cx + engR + Math.min(130, midX * 0.36));
+      drawArrowFlow(cx + engR + 4, midY, rightX, midY, tW, '#0D9488', s1.phase, 3, false);
+      drawPillLabel(`W_eng = ${W} J`, (cx + engR + rightX) / 2, midY - 24, '#F0FDFA', '#0D9488');
+
+      if (!isImp) {
+        drawArrowFlow(cx, midY + engR + 4, cx, botY - 4, tQc, '#2563EB', s1.phase, 3, false);
+        drawPillLabel(`|Qc| = ${Qc} J`, cx - resW * 0.34, (midY + engR + botY) / 2, '#EFF6FF', '#2563EB');
+      } else {
+        drawArrowFlow(cx, midY + engR + 4, cx, botY - 4, 3.5, '#94A3B8', 0, 0, true);
+        drawPillLabel('|Qc| = 0 J (MUSTAHIL)', cx, (midY + engR + botY) / 2, '#FDECE9', '#D94E34');
+      }
+
+      roundRect(cx - resW / 2, topY, resW, resH, 10, '#FDECE9', '#D94E34', 2);
+      ctx.fillStyle = '#D94E34';
+      ctx.font = '700 12px "Plus Jakarta Sans", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('Reservoir Panas (Th)', cx, topY + resH / 2);
+
+      ctx.beginPath();
+      ctx.arc(cx, midY, engR, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFFDF7';
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#1C2127';
+      ctx.stroke();
+
+      // Sudu turbin berputar
+      ctx.save();
+      ctx.translate(cx, midY);
+      ctx.rotate(s1.cycleT * Math.PI * 2);
+      for (let k = 0; k < 6; k++) {
+        ctx.rotate(Math.PI / 3);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(engR * 0.65, 0);
+        ctx.strokeStyle = 'rgba(13,148,136,0.3)';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.fillStyle = '#1C2127';
+      ctx.font = '800 11.5px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText('Mesin', cx, midY - 6);
+      ctx.fillText('Kalor', cx, midY + 8);
+
+      roundRect(cx - resW / 2, botY, resW, resH, 10, '#EFF6FF', '#2563EB', 2);
+      ctx.fillStyle = '#2563EB';
+      ctx.font = '700 12px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText('Reservoir Dingin (Tc)', cx, botY + resH / 2);
+
+      // KANAN KANVAS: Neraca Kekekalan Energi & Grafik Efisiensi
+      const rx0 = midX + 26;
+      const rw = midX - 52;
+      ctx.fillStyle = '#1C2127';
+      ctx.font = '800 13px "Plus Jakarta Sans", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Neraca Kekekalan Energi Siklus', midX + midX / 2, 26);
+
+      const barTop = 64;
+      const barMaxH = canvasH - 135;
+      const colW = Math.min(64, rw * 0.24);
+
+      const hQh = barMaxH;
+      const hW = (W / Qh) * barMaxH;
+      const hQc = (Qc / Qh) * barMaxH;
+
+      const cols = [
+        { x: rx0 + rw * 0.18, h: hQh, col: '#D94E34', soft: '#FDECE9', lbl: '|Qh|', val: `${Qh} J` },
+        { x: rx0 + rw * 0.50, h: hW, col: '#0D9488', soft: '#F0FDFA', lbl: 'W_eng', val: `${W} J` },
+        { x: rx0 + rw * 0.82, h: hQc, col: '#2563EB', soft: '#EFF6FF', lbl: '|Qc|', val: `${Qc} J` }
+      ];
+
+      // Garis dasar
+      ctx.beginPath();
+      ctx.moveTo(rx0, barTop + barMaxH);
+      ctx.lineTo(rx0 + rw, barTop + barMaxH);
+      ctx.strokeStyle = '#1C2127';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      cols.forEach(c => {
+        if (c.h > 1) {
+          roundRect(c.x - colW / 2, barTop + barMaxH - c.h, colW, c.h, 6, c.col, null);
+        }
+        ctx.fillStyle = '#1C2127';
+        ctx.font = '700 11.5px "JetBrains Mono", monospace';
+        ctx.fillText(c.lbl, c.x, barTop + barMaxH + 16);
+        ctx.fillStyle = c.col;
+        ctx.fillText(c.val, c.x, barTop + barMaxH - c.h - 10);
+      });
+
+      const effPct = (W / Qh) * 100;
+      const statusText = isImp
+        ? 'e = 100% (MELANGGAR HUKUM II KELVIN\u2013PLANCK)'
+        : `Efisiensi Termal e = ${fmt(effPct, 1)}% (< 100%)`;
+      drawPillLabel(statusText, midX + midX / 2, canvasH - 22, isImp ? '#FDECE9' : '#F0FDFA', isImp ? '#D94E34' : '#0D9488');
+    }
+
+    // -------------------------------------------------------------------------
+    // RENDER MODUL 2: POMPA KALOR & MESIN PENDINGIN
+    // -------------------------------------------------------------------------
+    function renderMod2(dt) {
+      const s2 = state.m2;
+      const sub = state.sub;
+      if (state.playing) {
+        s2.phase = (s2.phase + dt * 0.65 * state.speed) % 1;
+      }
+
+      const isImp = (sub === 2);
+      const Qc = s2.Qc;
+      const W = isImp ? 0 : s2.W;
+      const Qh = Qc + W;
+
+      const midX = canvasW * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(midX, 16);
+      ctx.lineTo(midX, canvasH - 16);
+      ctx.strokeStyle = '#E6DEC8';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // KIRI KANVAS: Sirkulasi Koil Evaporator - Kompresor - Koil Kondensor
+      ctx.fillStyle = '#1C2127';
+      ctx.font = '800 13px "Plus Jakarta Sans", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Sirkulasi Fluida Pendingin (Koil & Kompresor)', midX * 0.5, 24);
+
+      const loopX = midX * 0.18;
+      const loopW = midX * 0.64;
+      const loopY = 66;
+      const loopH = canvasH - 122;
+
+      // Kotak Ruang Dingin (Kiri Loop) & Udara Hangat (Kanan Loop)
+      roundRect(loopX - 18, loopY + 18, loopW * 0.42, loopH - 36, 10, '#EFF6FF', '#2563EB', 1.6);
+      ctx.fillStyle = '#2563EB';
+      ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText('Evaporator (Tc)', loopX - 18 + (loopW * 0.42) / 2, loopY + 34);
+      ctx.font = '600 10px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText('Fluida dingin', loopX - 18 + (loopW * 0.42) / 2, loopY + loopH / 2 - 6);
+      ctx.fillText('menyerap |Qc|', loopX - 18 + (loopW * 0.42) / 2, loopY + loopH / 2 + 8);
+
+      roundRect(loopX + loopW * 0.58 + 18, loopY + 18, loopW * 0.42, loopH - 36, 10, '#FDECE9', '#D94E34', 1.6);
+      ctx.fillStyle = '#D94E34';
+      ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText('Kondensor (Th)', loopX + loopW * 0.58 + 18 + (loopW * 0.42) / 2, loopY + 34);
+      ctx.font = '600 10px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText('Fluida panas', loopX + loopW * 0.58 + 18 + (loopW * 0.42) / 2, loopY + loopH / 2 - 6);
+      ctx.fillText('melepas |Qh|', loopX + loopW * 0.58 + 18 + (loopW * 0.42) / 2, loopY + loopH / 2 + 8);
+
+      // Pipa Sirkulasi Persegi Panjang
+      ctx.strokeStyle = '#64748B';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(loopX + 20, loopY, loopW - 40, loopH);
+
+      // Kompresor di atas tengah
+      const compX = loopX + loopW / 2;
+      const compY = loopY;
+      ctx.beginPath();
+      ctx.arc(compX, compY, 22, 0, Math.PI * 2);
+      ctx.fillStyle = isImp ? '#FDECE9' : '#F0FDFA';
+      ctx.fill();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = isImp ? '#D94E34' : '#0D9488';
+      ctx.stroke();
+      ctx.fillStyle = '#1C2127';
+      ctx.font = '700 10px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText('Komp.', compX, compY + 3);
+
+      // Katup Ekspansi di bawah tengah
+      roundRect(compX - 24, loopY + loopH - 12, 48, 24, 6, '#FEF3C7', '#D97706', 1.6);
+      ctx.fillStyle = '#92400E';
+      ctx.font = '700 9.5px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText('Katup', compX, loopY + loopH + 3);
+
+      // Titik fluida bergerak searah jarum jam
+      const perim = 2 * ((loopW - 40) + loopH);
+      for (let i = 0; i < 8; i++) {
+        const d = ((s2.phase + i / 8) % 1) * perim;
+        let px, py, col;
+        const wSeg = loopW - 40;
+        if (d < wSeg) {
+          px = loopX + 20 + d; py = loopY; col = '#D94E34';
+        } else if (d < wSeg + loopH) {
+          px = loopX + loopW - 20; py = loopY + (d - wSeg); col = '#D94E34';
+        } else if (d < 2 * wSeg + loopH) {
+          px = loopX + loopW - 20 - (d - wSeg - loopH); py = loopY + loopH; col = '#2563EB';
+        } else {
+          px = loopX + 20; py = loopY + loopH - (d - 2 * wSeg - loopH); col = '#2563EB';
+        }
+        ctx.beginPath();
+        ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = col;
+        ctx.fill();
+      }
+
+      drawPillLabel(isImp ? 'W = 0 (Mustahil)' : `Kerja Masuk W = ${W} J`, compX, canvasH - 18, isImp ? '#FDECE9' : '#F0FDFA', isImp ? '#D94E34' : '#0D9488');
+
+      // KANAN KANVAS: Diagram Skematik Pompa Kalor
+      const rx = midX + midX * 0.44;
+      const resW = Math.min(210, midX * 0.58);
+      const resH = 48;
+      const topY = 26;
+      const midY = canvasH * 0.5;
+      const botY = canvasH - 26 - resH;
+      const unitR = Math.min(44, canvasH * 0.11);
+
+      const tQc = 6 + (Qc / 4500) * 16;
+      const tW = W > 0 ? 6 + (W / 4500) * 16 : 3.5;
+      const tQh = 6 + (Qh / 4500) * 16;
+
+      drawArrowFlow(rx, botY - 4, rx, midY + unitR + 4, tQc, '#2563EB', s2.phase, 3, false);
+      drawPillLabel(`|Qc| = ${Qc} J`, rx - resW * 0.34, (midY + unitR + botY) / 2, '#EFF6FF', '#2563EB');
+
+      drawArrowFlow(rx, midY - unitR - 4, rx, topY + resH + 4, tQh, '#D94E34', s2.phase, 3, false);
+      drawPillLabel(`|Qh| = ${Qh} J`, rx - resW * 0.34, (topY + resH + midY - unitR) / 2, '#FDECE9', '#D94E34');
+
+      const wStartX = Math.min(canvasW - 18, rx + unitR + Math.min(125, midX * 0.35));
+      if (!isImp) {
+        drawArrowFlow(wStartX, midY, rx + unitR + 4, midY, tW, '#0D9488', s2.phase, 3, false);
+        drawPillLabel(`W = ${W} J`, (rx + unitR + wStartX) / 2, midY - 24, '#F0FDFA', '#0D9488');
+      } else {
+        drawArrowFlow(wStartX, midY, rx + unitR + 4, midY, 3.5, '#94A3B8', 0, 0, true);
+        drawPillLabel('W = 0 J (MUSTAHIL)', (rx + unitR + wStartX) / 2, midY - 24, '#FDECE9', '#D94E34');
+      }
+
+      roundRect(rx - resW / 2, topY, resW, resH, 10, '#FDECE9', '#D94E34', 2);
+      ctx.fillStyle = '#D94E34';
+      ctx.font = '700 12px "Plus Jakarta Sans", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(sub === 1 ? 'Ruangan Hangat (Th)' : 'Reservoir Panas (Th)', rx, topY + resH / 2);
+
+      ctx.beginPath();
+      ctx.arc(rx, midY, unitR, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFFDF7';
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#1C2127';
+      ctx.stroke();
+      ctx.fillStyle = '#1C2127';
+      ctx.font = '800 11.5px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(sub === 0 ? 'Mesin' : 'Pompa', rx, midY - 6);
+      ctx.fillText(sub === 0 ? 'Pendingin' : 'Kalor', rx, midY + 8);
+
+      roundRect(rx - resW / 2, botY, resW, resH, 10, '#EFF6FF', '#2563EB', 2);
+      ctx.fillStyle = '#2563EB';
+      ctx.font = '700 12px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(sub === 0 ? 'Ruang Kulkas / AC (Tc)' : 'Reservoir Dingin (Tc)', rx, botY + resH / 2);
+    }
+
+    // -------------------------------------------------------------------------
+    // RENDER MODUL 3: REVERSIBEL VS IREVERSIBEL
+    // -------------------------------------------------------------------------
+    function renderMod3(dt) {
+      const s3 = state.m3;
+      const midX = canvasW * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(midX, 16);
+      ctx.lineTo(midX, canvasH - 16);
+      ctx.strokeStyle = '#E6DEC8';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      if (state.sub === 0) {
+        // SUBMENU 1: Ekspansi Bebas Adiabatik
+        if (state.playing && s3.freePhase === 'expanding') {
+          s3.freeTimer += dt * state.speed;
+          if (s3.freeTimer >= 2.0) {
+            s3.freePhase = 'settled';
+            updateMetricsDisplay();
+          }
+        }
+
+        // Kiri: Wadah Terisolasi
+        const padX = midX * 0.22;
+        const boxW = midX - padX * 2;
+        const padY = 44;
+        const boxH = canvasH - padY - 34;
+
+        ctx.fillStyle = '#1C2127';
+        ctx.font = '800 13px "Plus Jakarta Sans", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Wadah Terisolasi Termal (Q = 0)', midX * 0.5, 22);
+
+        roundRect(padX - 10, padY - 10, boxW + 20, boxH + 20, 10, '#E2E8F0', '#64748B', 2);
+        roundRect(padX, padY, boxW, boxH, 4, '#FFFDF7', '#1C2127', 1.6);
+
+        const midY = padY + boxH / 2;
+        const minNy = s3.freePhase === 'intact' ? 0.52 : 0.03;
+
+        s3.freeParticles.forEach(p => {
+          if (state.playing) {
+            p.nx += (p.vx * dt * state.speed) / boxW;
+            p.ny += (p.vy * dt * state.speed) / boxH;
+            if (p.nx < 0.03) { p.nx = 0.03; p.vx = Math.abs(p.vx); }
+            if (p.nx > 0.97) { p.nx = 0.97; p.vx = -Math.abs(p.vx); }
+            if (p.ny < minNy) { p.ny = minNy; p.vy = Math.abs(p.vy); }
+            if (p.ny > 0.97) { p.ny = 0.97; p.vy = -Math.abs(p.vy); }
+          }
+          ctx.beginPath();
+          ctx.arc(padX + p.nx * boxW, padY + p.ny * boxH, 4, 0, Math.PI * 2);
+          ctx.fillStyle = '#D94E34';
+          ctx.fill();
+        });
+
+        if (s3.freePhase === 'intact') {
+          ctx.beginPath();
+          ctx.moveTo(padX, midY);
+          ctx.lineTo(padX + boxW, midY);
+          ctx.lineWidth = 3.5;
+          ctx.strokeStyle = '#D97706';
+          ctx.stroke();
+          drawPillLabel('VAKUM (P = 0)', midX * 0.5, padY + boxH * 0.25, '#F1F5F9', '#475569', '#94A3B8');
+          drawPillLabel('Gas Ideal (Vi, Ti, Pi)', midX * 0.5, padY + boxH * 0.78, '#FDECE9', '#D94E34');
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(padX, midY); ctx.lineTo(padX + 14, midY - 7);
+          ctx.moveTo(padX + boxW, midY); ctx.lineTo(padX + boxW - 14, midY + 7);
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = '#D97706';
+          ctx.stroke();
+          const msg = s3.freePhase === 'expanding' ? 'Ekspansi Non-Setimbang!' : 'Setimbang Akhir: Vf = 2Vi, Tf = Ti';
+          drawPillLabel(msg, midX * 0.5, padY + 22, '#FEF3C7', '#92400E', '#D97706');
+        }
+
+        // Kanan: Diagram P-V Tanpa Garis Kurva Penghubung
+        const pL = midX + 52, pR = canvasW - 26, pT = 44, pB = canvasH - 42;
+        const pW = pR - pL, pH = pB - pT;
+
+        ctx.fillStyle = '#1C2127';
+        ctx.font = '800 13px "Plus Jakarta Sans", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Diagram P\u2013V (Titik Terputus)', midX + midX * 0.5, 22);
+
+        ctx.beginPath();
+        ctx.moveTo(pL, pT); ctx.lineTo(pL, pB); ctx.lineTo(pR, pB);
+        ctx.lineWidth = 2; ctx.strokeStyle = '#1C2127'; ctx.stroke();
+        ctx.font = '700 11.5px "JetBrains Mono", monospace';
+        ctx.fillText('P', pL - 16, pT + 8);
+        ctx.fillText('V', pR + 10, pB + 4);
+
+        const ix = pL + 0.26 * pW, iy = pT + (1 - 0.80) * pH;
+        const fx = pL + 0.52 * pW, fy = pT + (1 - 0.40) * pH;
+
+        ctx.beginPath();
+        ctx.arc(ix, iy, 6.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#D94E34'; ctx.fill();
+        drawPillLabel('Titik Awal (i)', ix + 52, iy - 16, '#FDECE9', '#D94E34');
+
+        if (s3.freePhase === 'settled') {
+          ctx.beginPath();
+          ctx.arc(fx, fy, 6.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#2563EB'; ctx.fill();
+          drawPillLabel('Titik Akhir (f)', fx + 54, fy + 16, '#EFF6FF', '#2563EB');
+          drawPillLabel('Tidak ada kurva penghubung!', pL + pW * 0.55, pT + pH * 0.16, '#FEF3C7', '#92400E', '#D97706');
+        } else if (s3.freePhase === 'expanding') {
+          drawPillLabel('P tidak terdefinisi saat transisi', pL + pW * 0.55, pT + pH * 0.45, '#FEF3C7', '#92400E', '#D97706');
+        }
+      } else {
+        // SUBMENU 2: Kompresi Isotermal Butir Pasir
+        if (state.playing && s3.autoSand) {
+          s3.autoTimer += dt * state.speed;
+          if (s3.autoTimer >= 0.35) {
+            s3.autoTimer = 0;
+            if (s3.autoDir === 1) {
+              if (s3.sandGrains < 20) addSandGrain();
+              else s3.autoDir = -1;
+            } else {
+              if (s3.sandGrains > 0) removeSandGrain();
+              else s3.autoDir = 1;
+            }
+          }
+        }
+        if (s3.heatPulse > 0) s3.heatPulse = Math.max(0, s3.heatPulse - dt * 1.8);
+        if (s3.heatPulse < 0) s3.heatPulse = Math.min(0, s3.heatPulse + dt * 1.8);
+
+        const volNorm = 1.0 - 0.5 * (s3.sandGrains / 20);
+        const cylW = Math.min(165, midX * 0.42);
+        const cylX = midX * 0.5 - cylW / 2;
+        const cylTop = 44;
+        const resH = 42;
+        const cylBot = canvasH - 22 - resH;
+        const maxGasH = cylBot - cylTop - 44;
+        const gasH = maxGasH * volNorm;
+        const pistY = cylBot - gasH;
+
+        ctx.fillStyle = '#1C2127';
+        ctx.font = '800 13px "Plus Jakarta Sans", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Kompresi Kuasi-Statik Butir Pasir', midX * 0.5, 22);
+
+        ctx.fillStyle = '#FFFDF7';
+        ctx.fillRect(cylX, cylTop, cylW, cylBot - cylTop);
+        ctx.beginPath();
+        ctx.moveTo(cylX, cylTop); ctx.lineTo(cylX, cylBot); ctx.lineTo(cylX + cylW, cylBot); ctx.lineTo(cylX + cylW, cylTop);
+        ctx.lineWidth = 2.5; ctx.strokeStyle = '#1C2127'; ctx.stroke();
+
+        s3.sandParticles.forEach(p => {
+          if (state.playing) {
+            p.nx += (p.vx * dt * state.speed) / cylW;
+            p.ny += (p.vy * dt * state.speed) / gasH;
+            if (p.nx < 0.05) { p.nx = 0.05; p.vx = Math.abs(p.vx); }
+            if (p.nx > 0.95) { p.nx = 0.95; p.vx = -Math.abs(p.vx); }
+            if (p.ny < 0.06) { p.ny = 0.06; p.vy = Math.abs(p.vy); }
+            if (p.ny > 0.94) { p.ny = 0.94; p.vy = -Math.abs(p.vy); }
+          }
+          ctx.beginPath();
+          ctx.arc(cylX + p.nx * cylW, pistY + p.ny * gasH, 3.6, 0, Math.PI * 2);
+          ctx.fillStyle = '#D94E34'; ctx.fill();
+        });
+
+        roundRect(cylX + 2, pistY - 13, cylW - 4, 13, 3, '#CBD5E1', '#1C2127', 1.5);
+        for (let g = 0; g < s3.sandGrains; g++) {
+          const row = Math.floor(g / 7);
+          const col = g % 7;
+          const gx = cylX + 20 + col * ((cylW - 40) / 6) + (row % 2) * 3;
+          const gy = pistY - 17 - row * 5.5;
+          ctx.beginPath();
+          ctx.arc(gx, gy, 3.2, 0, Math.PI * 2);
+          ctx.fillStyle = '#D97706'; ctx.fill();
+        }
+
+        roundRect(cylX - 22, cylBot + 2, cylW + 44, resH, 9, '#FDECE9', '#D94E34', 1.8);
+        ctx.fillStyle = '#D94E34';
+        ctx.font = '700 11.5px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText('Reservoir Suhu Konstan (T)', midX * 0.5, cylBot + 2 + resH / 2);
+
+        // Kanan: Kurva Isotermal Reversibel P-V
+        const pL = midX + 52, pR = canvasW - 26, pT = 44, pB = canvasH - 42;
+        const pW = pR - pL, pH = pB - pT;
+
+        ctx.fillStyle = '#1C2127';
+        ctx.font = '800 13px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText('Kurva Isotermal Reversibel (PV = konstan)', midX + midX * 0.5, 22);
+
+        ctx.beginPath();
+        ctx.moveTo(pL, pT); ctx.lineTo(pL, pB); ctx.lineTo(pR, pB);
+        ctx.lineWidth = 2; ctx.strokeStyle = '#1C2127'; ctx.stroke();
+
+        ctx.beginPath();
+        for (let k = 0; k <= s3.sandGrains; k++) {
+          const v = 1.0 - 0.5 * (k / 20);
+          const p = 0.42 / v;
+          const px = pL + (v - 0.25) * pW;
+          const py = pT + (1 - p) * pH;
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.strokeStyle = '#D94E34';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        for (let k = 0; k <= s3.sandGrains; k++) {
+          const v = 1.0 - 0.5 * (k / 20);
+          const p = 0.42 / v;
+          const px = pL + (v - 0.25) * pW;
+          const py = pT + (1 - p) * pH;
+          ctx.beginPath();
+          ctx.arc(px, py, k === s3.sandGrains ? 6 : 2.8, 0, Math.PI * 2);
+          ctx.fillStyle = k === s3.sandGrains ? '#0D9488' : '#D94E34';
+          ctx.fill();
+        }
+        drawPillLabel('Setiap titik setimbang (\u2194)', pL + pW * 0.56, pT + pH * 0.20, '#F0FDFA', '#0D9488');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // RENDER MODUL 4: SIKLUS CARNOT
+    // -------------------------------------------------------------------------
+    function renderMod4(dt) {
+      const s4 = state.m4;
+      const sub = state.sub;
+      const midX = canvasW * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(midX, 16); ctx.lineTo(midX, canvasH - 16);
+      ctx.strokeStyle = '#E6DEC8'; ctx.lineWidth = 1.5; ctx.stroke();
+
+      if (sub === 2) {
+        // SUBMENU 3: Sensitivitas Suhu Th vs Tc (Perbandingan Delta T = 50 K)
+        const baseEff = (1 - s4.Tc / s4.Th) * 100;
+        const lowerTc = Math.max(50, s4.Tc - 50);
+        const effTcDown = (1 - lowerTc / s4.Th) * 100;
+        const higherTh = s4.Th + 50;
+        const effThUp = (1 - s4.Tc / higherTh) * 100;
+
+        ctx.fillStyle = '#1C2127';
+        ctx.font = '800 13px "Plus Jakarta Sans", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Sensitivitas Efisiensi Carnot e_C = 1 \u2212 Tc/Th', midX * 0.5, 24);
+
+        const bL = 42, bR = midX - 28, bT = 62, bB = canvasH - 54;
+        const bW = bR - bL, bH = bB - bT;
+        ctx.beginPath();
+        ctx.moveTo(bL, bT); ctx.lineTo(bL, bB); ctx.lineTo(bR, bB);
+        ctx.lineWidth = 2; ctx.strokeStyle = '#1C2127'; ctx.stroke();
+
+        const bars = [
+          { lbl: 'Awal', sub: `${s4.Tc}/${s4.Th}K`, val: baseEff, col: '#64748B' },
+          { lbl: 'Th + 50 K', sub: `${s4.Tc}/${higherTh}K`, val: effThUp, col: '#D94E34' },
+          { lbl: 'Tc \u2212 50 K', sub: `${lowerTc}/${s4.Th}K`, val: effTcDown, col: '#2563EB' }
+        ];
+        const colW = Math.min(64, bW * 0.22);
+        bars.forEach((b, i) => {
+          const cx = bL + bW * (0.2 + i * 0.3);
+          const bh = (b.val / 100) * bH;
+          roundRect(cx - colW / 2, bB - bh, colW, bh, 6, b.col, null);
+          ctx.fillStyle = b.col;
+          ctx.font = '800 12px "JetBrains Mono", monospace';
+          ctx.fillText(`${fmt(b.val, 1)}%`, cx, bB - bh - 10);
+          ctx.fillStyle = '#1C2127';
+          ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
+          ctx.fillText(b.lbl, cx, bB + 15);
+          ctx.fillStyle = '#525B66';
+          ctx.font = '600 10px "JetBrains Mono", monospace';
+          ctx.fillText(b.sub, cx, bB + 30);
+        });
+
+        // Sisi Kanan: Kurva Kontinu e_C terhadap Tc/Th
+        const pL = midX + 52, pR = canvasW - 26, pT = 62, pB = canvasH - 54;
+        const pW = pR - pL, pH = pB - pT;
+        ctx.fillStyle = '#1C2127';
+        ctx.font = '800 13px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText('Kurva Efisiensi terhadap Rasio Tc / Th', midX + midX * 0.5, 24);
+
+        ctx.beginPath();
+        ctx.moveTo(pL, pT); ctx.lineTo(pL, pB); ctx.lineTo(pR, pB);
+        ctx.lineWidth = 2; ctx.strokeStyle = '#1C2127'; ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(pL, pT);
+        ctx.lineTo(pR, pB);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#0D9488';
+        ctx.stroke();
+
+        const curRatio = s4.Tc / s4.Th;
+        const curX = pL + curRatio * pW;
+        const curY = pT + curRatio * pH;
+        ctx.beginPath();
+        ctx.arc(curX, curY, 7, 0, Math.PI * 2);
+        ctx.fillStyle = '#D94E34'; ctx.fill();
+        drawPillLabel(`Tc/Th = ${fmt(curRatio, 2)} \u2192 e_C = ${fmt(baseEff, 1)}%`, midX + midX * 0.5, canvasH - 18, '#F0FDFA', '#0D9488');
+        return;
+      }
+
+      // SUBMENU 1 & 2: Piston Carnot + Diagram P-V Tersinkronisasi
+      if (state.playing) {
+        if (sub === 0) {
+          s4.t = (s4.t + dt * 0.55 * state.speed) % 4;
+        } else {
+          const base = s4.selectedStage;
+          let u = (s4.t - base + dt * 0.55 * state.speed);
+          if (u >= 1 || u < 0) u = 0;
+          s4.t = base + u;
+        }
+        updateMetricsDisplay();
+      }
+
+      const gamma = 1.4;
+      const VA = 1.0, VB = 1.85;
+      const tRatio = Math.pow(s4.Th / s4.Tc, 1 / (gamma - 1));
+      const VC = VB * tRatio, VD = VA * tRatio;
+      const PA = s4.Th / VA, PB = s4.Th / VB, PC = s4.Tc / VC, PD = s4.Tc / VD;
+
+      const stage = Math.floor(s4.t) % 4;
+      const u = s4.t - Math.floor(s4.t);
+      let V, P, T, stTitle, wDir;
+      if (stage === 0) {
+        V = VA * Math.pow(VB / VA, u); T = s4.Th; P = T / V;
+        stTitle = 'A \u2192 B: Ekspansi Isotermal (Th)'; wDir = 1;
+      } else if (stage === 1) {
+        V = VB * Math.pow(VC / VB, u); T = s4.Th * Math.pow(VB / V, gamma - 1); P = T / V;
+        stTitle = 'B \u2192 C: Ekspansi Adiabatik (Q = 0)'; wDir = 1;
+      } else if (stage === 2) {
+        V = VC * Math.pow(VD / VC, u); T = s4.Tc; P = T / V;
+        stTitle = 'C \u2192 D: Kompresi Isotermal (Tc)'; wDir = -1;
+      } else {
+        V = VD * Math.pow(VA / VD, u); T = s4.Tc * Math.pow(VD / V, gamma - 1); P = T / V;
+        stTitle = 'D \u2192 A: Kompresi Adiabatik (Q = 0)'; wDir = -1;
+      }
+
+      // Kiri: Piston Carnot
+      const cylW = Math.min(165, midX * 0.42);
+      const cylX = midX * 0.42 - cylW / 2;
+      const cylTop = 44;
+      const resH = 44;
+      const cylBot = canvasH - 22 - resH;
+      const maxGasH = cylBot - cylTop - 34;
+      const vNorm = Math.min(1, Math.max(0.18, (V - VA * 0.7) / (VC - VA * 0.7)));
+      const gasH = maxGasH * vNorm;
+      const pistY = cylBot - gasH;
+
+      drawPillLabel(stTitle, midX * 0.5, 20, '#FFFDF7', '#1C2127', '#DCD0B5');
+
+      const tFrac = Math.min(1, Math.max(0, (T - 200) / 800));
+      const rC = Math.round(37 + tFrac * (217 - 37));
+      const gC = Math.round(99 + tFrac * (78 - 99));
+      const bC = Math.round(235 + tFrac * (52 - 235));
+      ctx.fillStyle = `rgba(${rC}, ${gC}, ${bC}, 0.14)`;
+      ctx.fillRect(cylX, pistY, cylW, gasH);
+
+      const spdScale = Math.sqrt(T / 300) * 90;
+      s4.particles.forEach(p => {
+        if (state.playing) {
+          p.nx += (p.ux * spdScale * dt * state.speed) / cylW;
+          p.ny += (p.uy * spdScale * dt * state.speed) / gasH;
+          if (p.nx < 0.05) { p.nx = 0.05; p.ux = Math.abs(p.ux); }
+          if (p.nx > 0.95) { p.nx = 0.95; p.ux = -Math.abs(p.ux); }
+          if (p.ny < 0.06) { p.ny = 0.06; p.uy = Math.abs(p.uy); }
+          if (p.ny > 0.94) { p.ny = 0.94; p.uy = -Math.abs(p.uy); }
+        }
+        ctx.beginPath();
+        ctx.arc(cylX + p.nx * cylW, pistY + p.ny * gasH, 3.6, 0, Math.PI * 2);
+        ctx.fillStyle = `rgb(${rC}, ${gC}, ${bC})`; ctx.fill();
+      });
+
+      ctx.beginPath();
+      ctx.moveTo(cylX, cylTop); ctx.lineTo(cylX, cylBot);
+      ctx.moveTo(cylX + cylW, cylTop); ctx.lineTo(cylX + cylW, cylBot);
+      ctx.lineWidth = 2.8; ctx.strokeStyle = '#1C2127'; ctx.stroke();
+
+      roundRect(cylX + 2, pistY - 13, cylW - 4, 13, 3, '#CBD5E1', '#1C2127', 1.5);
+      ctx.fillStyle = '#94A3B8';
+      ctx.fillRect(cylX + cylW / 2 - 5, cylTop - 4, 10, pistY - 13 - (cylTop - 4));
+
+      const arrX = cylX + cylW + 36;
+      if (wDir > 0) {
+        drawArrowFlow(arrX, pistY + 24, arrX, pistY - 30, 7, '#0D9488', u, 2, false);
+        drawPillLabel('W > 0', arrX + 22, pistY - 40, '#F0FDFA', '#0D9488');
+      } else {
+        drawArrowFlow(arrX, pistY - 30, arrX, pistY + 24, 7, '#0D9488', u, 2, false);
+        drawPillLabel('W < 0', arrX + 22, pistY + 36, '#F0FDFA', '#0D9488');
+      }
+
+      const baseY = cylBot + 2;
+      if (stage === 0) {
+        roundRect(cylX - 16, baseY, cylW + 32, resH, 9, '#FDECE9', '#D94E34', 1.8);
+        ctx.fillStyle = '#D94E34'; ctx.font = '700 11.5px "Plus Jakarta Sans", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(`Reservoir Panas (${s4.Th} K)`, cylX + cylW / 2, baseY + resH / 2 + 4);
+        drawArrowFlow(cylX + cylW / 2, baseY + 6, cylX + cylW / 2, cylBot - 20, 7, '#D94E34', u, 2, false);
+      } else if (stage === 2) {
+        roundRect(cylX - 16, baseY, cylW + 32, resH, 9, '#EFF6FF', '#2563EB', 1.8);
+        ctx.fillStyle = '#2563EB'; ctx.font = '700 11.5px "Plus Jakarta Sans", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(`Reservoir Dingin (${s4.Tc} K)`, cylX + cylW / 2, baseY + resH / 2 + 4);
+        drawArrowFlow(cylX + cylW / 2, cylBot - 20, cylX + cylW / 2, baseY + 6, 7, '#2563EB', u, 2, false);
+      } else {
+        roundRect(cylX - 16, baseY, cylW + 32, resH, 9, '#FEF3C7', '#D97706', 1.8);
+        ctx.fillStyle = '#92400E'; ctx.font = '700 11.5px "Plus Jakarta Sans", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('Isolator Termal (Q = 0)', cylX + cylW / 2, baseY + resH / 2 + 4);
+      }
+
+      // Kanan: Diagram P-V Siklus Carnot
+      const pL = midX + 46, pR = canvasW - 24, pT = 38, pB = canvasH - 38;
+      const pW = pR - pL, pH = pB - pT;
+      ctx.fillStyle = '#1C2127'; ctx.font = '800 13px "Plus Jakarta Sans", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('Diagram P\u2013V Siklus Carnot', midX + midX * 0.5, 20);
+
+      ctx.beginPath();
+      ctx.moveTo(pL, pT); ctx.lineTo(pL, pB); ctx.lineTo(pR, pB);
+      ctx.lineWidth = 2; ctx.strokeStyle = '#1C2127'; ctx.stroke();
+
+      const maxV = VC * 1.12, minV = VA * 0.72, maxP = PA * 1.12;
+      const mapX = v => pL + ((v - minV) / (maxV - minV)) * pW;
+      const mapY = p => pT + (1 - p / maxP) * pH;
+
+      const ptsAB = [], ptsBC = [], ptsCD = [], ptsDA = [];
+      for (let i = 0; i <= 26; i++) {
+        const k = i / 26;
+        const v0 = VA * Math.pow(VB / VA, k); ptsAB.push({ x: mapX(v0), y: mapY(s4.Th / v0) });
+        const v1 = VB * Math.pow(VC / VB, k); ptsBC.push({ x: mapX(v1), y: mapY((s4.Th * Math.pow(VB / v1, gamma - 1)) / v1) });
+        const v2 = VC * Math.pow(VD / VC, k); ptsCD.push({ x: mapX(v2), y: mapY(s4.Tc / v2) });
+        const v3 = VD * Math.pow(VA / VD, k); ptsDA.push({ x: mapX(v3), y: mapY((s4.Tc * Math.pow(VD / v3, gamma - 1)) / v3) });
+      }
+
+      ctx.beginPath();
+      [...ptsAB, ...ptsBC, ...ptsCD, ...ptsDA].forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(13, 148, 136, 0.14)';
+      ctx.fill();
+
+      const strokeCurve = (pts, col, active) => {
+        ctx.beginPath();
+        pts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+        ctx.lineWidth = active ? 4 : 2.5;
+        ctx.strokeStyle = col;
+        ctx.stroke();
+      };
+      strokeCurve(ptsAB, '#D94E34', stage === 0);
+      strokeCurve(ptsBC, '#D97706', stage === 1);
+      strokeCurve(ptsCD, '#2563EB', stage === 2);
+      strokeCurve(ptsDA, '#D97706', stage === 3);
+
+      const corners = [
+        { l: 'A', v: VA, p: PA, dx: -11, dy: -5 },
+        { l: 'B', v: VB, p: PB, dx: 11, dy: -5 },
+        { l: 'C', v: VC, p: PC, dx: 11, dy: 7 },
+        { l: 'D', v: VD, p: PD, dx: -11, dy: 11 }
+      ];
+      ctx.fillStyle = '#1C2127'; ctx.font = '700 11.5px "JetBrains Mono", monospace';
+      corners.forEach(c => {
+        ctx.beginPath(); ctx.arc(mapX(c.v), mapY(c.p), 3.8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillText(c.l, mapX(c.v) + c.dx, mapY(c.p) + c.dy);
+      });
+
+      ctx.beginPath();
+      ctx.arc(mapX(V), mapY(P), 7, 0, Math.PI * 2);
+      ctx.fillStyle = stage === 0 ? '#D94E34' : stage === 2 ? '#2563EB' : '#D97706';
+      ctx.fill();
+      ctx.lineWidth = 2.2; ctx.strokeStyle = '#FFFDF7'; ctx.stroke();
+    }
+
+    // -------------------------------------------------------------------------
+    // RENDER MODUL 5: SIKLUS OTTO (MESIN BENSIN 4-TAK)
+    // -------------------------------------------------------------------------
+    function renderMod5(dt) {
+      const s5 = state.m5;
+      const sub = state.sub;
+      const midX = canvasW * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(midX, 16); ctx.lineTo(midX, canvasH - 16);
+      ctx.strokeStyle = '#E6DEC8'; ctx.lineWidth = 1.5; ctx.stroke();
+
+      if (sub === 2) {
+        // SUBMENU 3: Perbandingan Efisiensi Mesin Bensin vs Diesel
+        const pL = 52, pR = midX - 24, pT = 56, pB = canvasH - 48;
+        const pW = pR - pL, pH = pB - pT;
+
+        ctx.fillStyle = '#1C2127'; ctx.font = '800 13px "Plus Jakarta Sans", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('Efisiensi vs Rasio Kompresi (r = V1 / V2)', midX * 0.5, 24);
+
+        ctx.beginPath();
+        ctx.moveTo(pL, pT); ctx.lineTo(pL, pB); ctx.lineTo(pR, pB);
+        ctx.lineWidth = 2; ctx.strokeStyle = '#1C2127'; ctx.stroke();
+
+        // Zona Bensin (r = 7..10) & Zona Diesel (r = 15..22)
+        const mapR = r => pL + ((r - 4) / 20) * pW;
+        const mapE = e => pT + (1 - e) * pH;
+
+        ctx.fillStyle = 'rgba(37, 99, 235, 0.10)';
+        ctx.fillRect(mapR(7), pT, mapR(10) - mapR(7), pH);
+        ctx.fillStyle = 'rgba(13, 148, 136, 0.12)';
+        ctx.fillRect(mapR(15), pT, mapR(22) - mapR(15), pH);
+
+        ctx.beginPath();
+        for (let r = 4; r <= 24; r += 0.5) {
+          const e = 1 - 1 / Math.pow(r, s5.gamma - 1);
+          const x = mapR(r), y = mapE(e);
+          if (r === 4) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.lineWidth = 3; ctx.strokeStyle = '#0D9488'; ctx.stroke();
+
+        const curE = 1 - 1 / Math.pow(s5.r, s5.gamma - 1);
+        ctx.beginPath();
+        ctx.arc(mapR(s5.r), mapE(curE), 7, 0, Math.PI * 2);
+        ctx.fillStyle = '#D94E34'; ctx.fill();
+
+        drawPillLabel('Zona Bensin (r=7\u201310)', (mapR(7) + mapR(10)) / 2, pT + 20, '#EFF6FF', '#2563EB');
+        drawPillLabel('Zona Diesel (r=15\u201322)', (mapR(15) + mapR(22)) / 2, pT + 44, '#F0FDFA', '#0D9488');
+
+        // Kanan: Ringkasan Perbedaan Mekanisme Pengapian
+        const rx = midX + 22, rw = midX - 44;
+        ctx.fillStyle = '#1C2127'; ctx.font = '800 13px "Plus Jakarta Sans", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('Perbedaan Mekanisme Bensin vs Diesel', midX + midX * 0.5, 24);
+
+        roundRect(rx, 54, rw, (canvasH - 90) / 2, 10, '#EFF6FF', '#2563EB', 1.8);
+        ctx.fillStyle = '#2563EB'; ctx.font = '800 12px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText('Mesin Bensin (Siklus Otto)', rx + rw / 2, 76);
+        ctx.fillStyle = '#1C2127'; ctx.font = '600 11px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText('\u2022 Menghisap campuran udara + bahan bakar', rx + rw / 2, 98);
+        ctx.fillText('\u2022 Rasio kompresi terbatas (r \u2248 8\u201310) cegah knocking', rx + rw / 2, 116);
+        ctx.fillText('\u2022 Penyalaan menggunakan percikan api busi', rx + rw / 2, 134);
+
+        const y2 = 66 + (canvasH - 90) / 2;
+        roundRect(rx, y2, rw, (canvasH - 90) / 2, 10, '#F0FDFA', '#0D9488', 1.8);
+        ctx.fillStyle = '#0D9488'; ctx.font = '800 12px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText('Mesin Diesel (Pengapian Kompresi)', rx + rw / 2, y2 + 22);
+        ctx.fillStyle = '#1C2127'; ctx.font = '600 11px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText('\u2022 Menghisap udara murni (tanpa busi)', rx + rw / 2, y2 + 44);
+        ctx.fillText('\u2022 Rasio kompresi tinggi (r \u2248 15\u201322) \u2192 suhu sangat tinggi', rx + rw / 2, y2 + 62);
+        ctx.fillText('\u2022 Bahan bakar disemprotkan & menyala spontan', rx + rw / 2, y2 + 80);
+        return;
+      }
+
+      // SUBMENU 1 & 2: Silinder 4-Tak + Diagram P-V Otto
+      if (state.playing) {
+        if (sub === 0) {
+          s5.t = (s5.t + dt * 0.7 * state.speed) % 6;
+        } else {
+          const base = s5.selectedStage;
+          let u = (s5.t - base + dt * 0.65 * state.speed);
+          if (u >= 1 || u < 0) u = 0;
+          s5.t = base + u;
+        }
+        updateMetricsDisplay();
+      }
+
+      const V2 = 1.0, V1 = s5.r;
+      const PA = 1.0, PB = PA * Math.pow(s5.r, s5.gamma);
+      const PC = PB * 2.8, PD = PC / Math.pow(s5.r, s5.gamma);
+      const stage = Math.floor(s5.t) % 6;
+      const u = s5.t - Math.floor(s5.t);
+
+      let V, P, label, inOpen = false, exOpen = false, spark = false, crankAng = 0;
+      if (stage === 0) { V = V2 + (V1 - V2) * u; P = PA; label = '1. Hisap (O \u2192 A)'; inOpen = true; crankAng = u * Math.PI; }
+      else if (stage === 1) { V = V1 + (V2 - V1) * u; P = PA * Math.pow(V1 / V, s5.gamma); label = '2. Kompresi (A \u2192 B)'; crankAng = Math.PI + u * Math.PI; }
+      else if (stage === 2) { V = V2; P = PB + (PC - PB) * u; label = '3. Busi / Bakar (B \u2192 C)'; spark = true; crankAng = 2 * Math.PI; }
+      else if (stage === 3) { V = V2 + (V1 - V2) * u; P = PC * Math.pow(V2 / V, s5.gamma); label = '4. Usaha (C \u2192 D)'; crankAng = 2 * Math.PI + u * Math.PI; }
+      else if (stage === 4) { V = V1; P = PD + (PA - PD) * u; label = '5. Lepas Kalor (D \u2192 A)'; exOpen = true; crankAng = 3 * Math.PI; }
+      else { V = V1 + (V2 - V1) * u; P = PA; label = '6. Buang (A \u2192 O)'; exOpen = true; crankAng = 3 * Math.PI + u * Math.PI; }
+
+      // Kiri: Silinder Mesin 4-Tak
+      drawPillLabel(label, midX * 0.5, 20, '#FFFDF7', '#1C2127', '#DCD0B5');
+      const cx = midX * 0.48;
+      const cylW = Math.min(118, midX * 0.34);
+      const cylX = cx - cylW / 2;
+      const cylTop = 62;
+      const tdcY = cylTop + 24;
+      const bdcY = cylTop + Math.min(130, canvasH * 0.32);
+      const strokeFrac = (V - V2) / (V1 - V2);
+      const pistY = tdcY + strokeFrac * (bdcY - tdcY);
+
+      ctx.fillStyle = inOpen ? '#EFF6FF' : '#E2E8F0';
+      ctx.fillRect(cylX - 30, cylTop - 14, 44, 14);
+      ctx.fillStyle = exOpen ? '#CBD5E1' : '#E2E8F0';
+      ctx.fillRect(cylX + cylW - 14, cylTop - 14, 44, 14);
+
+      let gasCol = 'rgba(37, 99, 235, 0.16)';
+      if (stage === 1) gasCol = 'rgba(217, 119, 6, 0.25)';
+      else if (stage === 2) gasCol = 'rgba(217, 78, 52, 0.45)';
+      else if (stage === 3) gasCol = 'rgba(217, 78, 52, 0.26)';
+      else if (stage >= 4) gasCol = 'rgba(100, 116, 139, 0.24)';
+
+      ctx.fillStyle = gasCol;
+      ctx.fillRect(cylX, cylTop, cylW, pistY - cylTop);
+
+      ctx.beginPath();
+      ctx.moveTo(cylX, cylTop); ctx.lineTo(cylX, bdcY + 20);
+      ctx.moveTo(cylX + cylW, cylTop); ctx.lineTo(cylX + cylW, bdcY + 20);
+      ctx.lineWidth = 3; ctx.strokeStyle = '#1C2127'; ctx.stroke();
+
+      // Katup Masuk & Buang
+      const inOff = inOpen ? 8 : 0;
+      ctx.strokeStyle = '#2563EB'; ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(cylX + 24, cylTop - 20 + inOff); ctx.lineTo(cylX + 24, cylTop + inOff);
+      ctx.moveTo(cylX + 12, cylTop + inOff); ctx.lineTo(cylX + 36, cylTop + inOff);
+      ctx.stroke();
+
+      const exOff = exOpen ? 8 : 0;
+      ctx.strokeStyle = '#64748B';
+      ctx.beginPath();
+      ctx.moveTo(cylX + cylW - 24, cylTop - 20 + exOff); ctx.lineTo(cylX + cylW - 24, cylTop + exOff);
+      ctx.moveTo(cylX + cylW - 36, cylTop + exOff); ctx.lineTo(cylX + cylW - 12, cylTop + exOff);
+      ctx.stroke();
+
+      // Busi
+      roundRect(cx - 5, cylTop - 24, 10, 24, 3, '#FFFDF7', '#1C2127', 1.4);
+      if (spark) {
+        ctx.beginPath();
+        ctx.arc(cx, cylTop + 8, 12 + Math.sin(u * Math.PI) * 7, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(217, 78, 52, 0.85)'; ctx.fill();
+      }
+
+      // Piston & Poros Engkol
+      roundRect(cylX + 2, pistY, cylW - 4, 18, 4, '#CBD5E1', '#1C2127', 1.6);
+      const crankY = bdcY + 68;
+      const crankR = (bdcY - tdcY) / 2;
+      const pinX = cx + Math.sin(crankAng) * crankR;
+      const pinY = crankY - Math.cos(crankAng) * crankR;
+
+      ctx.beginPath(); ctx.arc(cx, crankY, crankR + 6, 0, Math.PI * 2);
+      ctx.strokeStyle = '#DCD0B5'; ctx.lineWidth = 1.8; ctx.stroke();
+
+      ctx.beginPath(); ctx.moveTo(cx, pistY + 10); ctx.lineTo(pinX, pinY);
+      ctx.lineWidth = 4.5; ctx.strokeStyle = '#64748B'; ctx.stroke();
+
+      ctx.beginPath(); ctx.moveTo(cx, crankY); ctx.lineTo(pinX, pinY);
+      ctx.lineWidth = 5.5; ctx.strokeStyle = '#1C2127'; ctx.stroke();
+
+      // Kanan: Diagram P-V Siklus Otto
+      const pL = midX + 46, pR = canvasW - 24, pT = 38, pB = canvasH - 38;
+      const pW = pR - pL, pH = pB - pT;
+      ctx.fillStyle = '#1C2127'; ctx.font = '800 13px "Plus Jakarta Sans", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('Diagram P\u2013V Siklus Otto', midX + midX * 0.5, 20);
+
+      ctx.beginPath();
+      ctx.moveTo(pL, pT); ctx.lineTo(pL, pB); ctx.lineTo(pR, pB);
+      ctx.lineWidth = 2; ctx.strokeStyle = '#1C2127'; ctx.stroke();
+
+      const maxV = V1 * 1.12, maxP = PC * 1.08;
+      const mapX = v => pL + (v / maxV) * pW;
+      const mapY = p => pT + (1 - p / maxP) * pH;
+
+      const xV2 = mapX(V2), xV1 = mapX(V1);
+      const yPA = mapY(PA), yPB = mapY(PB), yPC = mapY(PC), yPD = mapY(PD);
+
+      const ptsAB = [], ptsCD = [];
+      for (let i = 0; i <= 26; i++) {
+        const k = i / 26;
+        const vAB = V1 + (V2 - V1) * k; ptsAB.push({ x: mapX(vAB), y: mapY(PA * Math.pow(V1 / vAB, s5.gamma)) });
+        const vCD = V2 + (V1 - V2) * k; ptsCD.push({ x: mapX(vCD), y: mapY(PC * Math.pow(V2 / vCD, s5.gamma)) });
+      }
+
+      ctx.beginPath();
+      [...ptsAB, { x: xV2, y: yPC }, ...ptsCD, { x: xV1, y: yPA }].forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(13, 148, 136, 0.13)'; ctx.fill();
+
+      ctx.beginPath(); ctx.moveTo(xV2, yPA); ctx.lineTo(xV1, yPA);
+      ctx.lineWidth = (stage === 0 || stage === 5) ? 3.5 : 2; ctx.strokeStyle = '#64748B'; ctx.stroke();
+
+      ctx.beginPath();
+      ptsAB.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+      ctx.lineWidth = stage === 1 ? 4 : 2.5; ctx.strokeStyle = '#D97706'; ctx.stroke();
+
+      ctx.beginPath(); ctx.moveTo(xV2, yPB); ctx.lineTo(xV2, yPC);
+      ctx.lineWidth = stage === 2 ? 4.5 : 3; ctx.strokeStyle = '#D94E34'; ctx.stroke();
+
+      ctx.beginPath();
+      ptsCD.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+      ctx.lineWidth = stage === 3 ? 4 : 2.5; ctx.strokeStyle = '#0D9488'; ctx.stroke();
+
+      ctx.beginPath(); ctx.moveTo(xV1, yPD); ctx.lineTo(xV1, yPA);
+      ctx.lineWidth = stage === 4 ? 4.5 : 3; ctx.strokeStyle = '#2563EB'; ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(mapX(V), mapY(P), 7, 0, Math.PI * 2);
+      ctx.fillStyle = stage === 2 ? '#D94E34' : stage === 4 ? '#2563EB' : '#0D9488';
+      ctx.fill();
+      ctx.lineWidth = 2.2; ctx.strokeStyle = '#FFFDF7'; ctx.stroke();
+    }
+
+    // -------------------------------------------------------------------------
+    // RENDER MODUL 6: ENTROPI & PELUANG MIKRO
+    // -------------------------------------------------------------------------
+    function renderMod6(dt) {
+      const s6 = state.m6;
+      const midX = canvasW * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(midX, 16); ctx.lineTo(midX, canvasH - 16);
+      ctx.strokeStyle = '#E6DEC8'; ctx.lineWidth = 1.5; ctx.stroke();
+
+      if (state.sub === 0) {
+        // SUBMENU 1: Distribusi Molekul Gas + Grafik Multiplisitas Omega
+        const padX = 24, padT = 40, padB = 26;
+        const boxW = midX - padX * 2;
+        const boxH = canvasH - padT - padB;
+        const bMidX = padX + boxW / 2;
+
+        ctx.fillStyle = '#1C2127'; ctx.font = '800 13px "Plus Jakarta Sans", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('Kotak Terisolasi dengan Celah Partisi', midX * 0.5, 22);
+
+        ctx.fillStyle = 'rgba(217, 78, 52, 0.05)';
+        ctx.fillRect(padX, padT, boxW / 2, boxH);
+        ctx.fillStyle = 'rgba(37, 99, 235, 0.05)';
+        ctx.fillRect(bMidX, padT, boxW / 2, boxH);
+        roundRect(padX, padT, boxW, boxH, 10, null, '#1C2127', 2);
+
+        const gapH = boxH * 0.56;
+        const gapTop = padT + (boxH - gapH) / 2;
+        ctx.beginPath();
+        ctx.moveTo(bMidX, padT); ctx.lineTo(bMidX, gapTop);
+        ctx.moveTo(bMidX, gapTop + gapH); ctx.lineTo(bMidX, padT + boxH);
+        ctx.lineWidth = 3; ctx.strokeStyle = '#64748B'; ctx.stroke();
+
+        let nLeft = 0;
+        s6.particles.forEach(p => {
+          if (state.playing) {
+            const nxNext = p.nx + (p.vx * dt * state.speed) / boxW;
+            const nyNext = p.ny + (p.vy * dt * state.speed) / boxH;
+            const inGap = (padT + nyNext * boxH) > gapTop + 4 && (padT + nyNext * boxH) < gapTop + gapH - 4;
+            if (!inGap && ((p.nx < 0.5 && nxNext >= 0.5) || (p.nx > 0.5 && nxNext <= 0.5))) {
+              p.vx = -p.vx;
+            } else {
+              p.nx = nxNext;
+            }
+            p.ny = nyNext;
+            if (p.nx < 0.03) { p.nx = 0.03; p.vx = Math.abs(p.vx); }
+            if (p.nx > 0.97) { p.nx = 0.97; p.vx = -Math.abs(p.vx); }
+            if (p.ny < 0.04) { p.ny = 0.04; p.vy = Math.abs(p.vy); }
+            if (p.ny > 0.96) { p.ny = 0.96; p.vy = -Math.abs(p.vy); }
+          }
+          if (p.nx < 0.5) nLeft++;
+          ctx.beginPath();
+          ctx.arc(padX + p.nx * boxW, padT + p.ny * boxH, 4.8, 0, Math.PI * 2);
+          ctx.fillStyle = p.nx < 0.5 ? '#D94E34' : '#2563EB';
+          ctx.fill();
+        });
+
+        drawPillLabel(`Kiri: ${nLeft}`, padX + boxW * 0.25, padT + 18, '#FDECE9', '#D94E34');
+        drawPillLabel(`Kanan: ${s6.N - nLeft}`, padX + boxW * 0.75, padT + 18, '#EFF6FF', '#2563EB');
+
+        if (state.playing) updateMetricsDisplay();
+
+        // Kanan: Grafik Batang Multiplisitas Omega
+        const pL = midX + 34, pR = canvasW - 22, pT = 40, pB = canvasH - 42;
+        const pW = pR - pL, pH = pB - pT;
+        ctx.fillStyle = '#1C2127'; ctx.font = '800 13px "Plus Jakarta Sans", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('Distribusi Multiplisitas (\u03A9) Keadaan Makro', midX + midX * 0.5, 22);
+
+        const maxOm = comb(s6.N, Math.floor(s6.N / 2));
+        const count = s6.N + 1;
+        const stepX = pW / count;
+        const barW = Math.max(4, stepX * 0.72);
+
+        ctx.beginPath(); ctx.moveTo(pL, pB); ctx.lineTo(pR, pB);
+        ctx.strokeStyle = '#1C2127'; ctx.lineWidth = 1.8; ctx.stroke();
+
+        for (let k = 0; k <= s6.N; k++) {
+          const om = comb(s6.N, k);
+          const bh = Math.max(2, (om / maxOm) * (pH - 12));
+          const bx = pL + k * stepX + (stepX - barW) / 2;
+          const by = pB - bh;
+          const isCur = (k === nLeft);
+          roundRect(bx, by, barW, bh, 3, isCur ? '#0D9488' : 'rgba(37, 99, 235, 0.35)', null);
+
+          if (s6.N <= 20 || k % 4 === 0) {
+            ctx.fillStyle = isCur ? '#0D9488' : '#525B66';
+            ctx.font = isCur ? '700 10px "JetBrains Mono", monospace' : '500 9.5px "JetBrains Mono", monospace';
+            ctx.fillText(`${k}`, bx + barW / 2, pB + 14);
+          }
+        }
+        ctx.fillStyle = '#525B66'; ctx.font = '600 10.5px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText('Jumlah Molekul di Ruang Kiri (n_L)', pL + pW / 2, canvasH - 10);
+      } else {
+        // SUBMENU 2: Matriks 36 Keadaan Mikro Dua Dadu + Grafik Batang Peluang
+        ctx.fillStyle = '#1C2127'; ctx.font = '800 13px "Plus Jakarta Sans", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('Matriks 36 Keadaan Mikro Dua Dadu (1\u20131 s.d. 6\u20136)', midX * 0.5, 22);
+
+        const gL = 28, gT = 42;
+        const gSize = Math.min(midX - 56, canvasH - 68);
+        const cell = gSize / 6;
+        const startX = midX * 0.5 - gSize / 2;
+
+        for (let d1 = 1; d1 <= 6; d1++) {
+          for (let d2 = 1; d2 <= 6; d2++) {
+            const sum = d1 + d2;
+            const active = (sum === s6.diceSum);
+            const cx = startX + (d2 - 1) * cell;
+            const cy = gT + (d1 - 1) * cell;
+            roundRect(cx + 2, cy + 2, cell - 4, cell - 4, 6, active ? '#0D9488' : '#F7F1E1', active ? '#0D9488' : '#DCD0B5', 1.4);
+            ctx.fillStyle = active ? '#FFFDF7' : '#1C2127';
+            ctx.font = '700 11px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`${d1},${d2}`, cx + cell / 2, cy + cell / 2 - 5);
+            ctx.font = '600 9.5px "JetBrains Mono", monospace';
+            ctx.fillStyle = active ? '#FEF3C7' : '#64748B';
+            ctx.fillText(`=${sum}`, cx + cell / 2, cy + cell / 2 + 8);
+          }
+        }
+
+        // Kanan: Histogram Multiplisitas Jumlah Dadu 2..12
+        const pL = midX + 36, pR = canvasW - 24, pT = 44, pB = canvasH - 44;
+        const pW = pR - pL, pH = pB - pT;
+        ctx.fillStyle = '#1C2127'; ctx.font = '800 13px "Plus Jakarta Sans", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('Multiplisitas (\u03A9) Keadaan Makro Dadu', midX + midX * 0.5, 22);
+
+        ctx.beginPath(); ctx.moveTo(pL, pB); ctx.lineTo(pR, pB);
+        ctx.strokeStyle = '#1C2127'; ctx.lineWidth = 1.8; ctx.stroke();
+
+        const stepX = pW / 11;
+        const barW = stepX * 0.68;
+        for (let sum = 2; sum <= 12; sum++) {
+          const om = 6 - Math.abs(7 - sum);
+          const bh = (om / 6) * (pH - 22);
+          const bx = pL + (sum - 2) * stepX + (stepX - barW) / 2;
+          const by = pB - bh;
+          const active = (sum === s6.diceSum);
+          roundRect(bx, by, barW, bh, 5, active ? '#0D9488' : 'rgba(217, 119, 6, 0.45)', null);
+
+          ctx.fillStyle = active ? '#0D9488' : '#1C2127';
+          ctx.font = '700 11px "JetBrains Mono", monospace';
+          ctx.fillText(`${om}`, bx + barW / 2, by - 8);
+          ctx.fillText(`${sum}`, bx + barW / 2, pB + 15);
+        }
+        ctx.fillStyle = '#525B66'; ctx.font = '600 10.5px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText('Keadaan Makro: Jumlah Mata Dua Dadu', pL + pW / 2, canvasH - 10);
+      }
+    }
+
+    // =========================================================================
+    // 10. LOOP ANIMASI UTAMA (WINDOW ONLOAD)
+    // =========================================================================
+    let lastTime = 0;
+    function animationLoop(ts) {
+      if (!lastTime) lastTime = ts;
+      const dt = Math.min(0.05, (ts - lastTime) / 1000);
+      lastTime = ts;
+      renderFrame(dt);
+      requestAnimationFrame(animationLoop);
+    }
+
+    window.onload = function () {
+      resizeObserver.observe(document.getElementById('center-stage'));
+      resizeCanvas();
+      initParticles();
+      selectModule(1);
+      requestAnimationFrame(animationLoop);
+    };
+  </script>
+</body>
+</html>
